@@ -4,6 +4,20 @@
 
 **Research status:** Work in progress
 
+## Run locally
+
+From the repository root, using Python 3.13 or later:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+python -m pytest
+```
+
+The test suite runs without market data. See the [SPX pilot setup](data/README.md)
+for the input files and the quote audit command.
+
 ## Abstract
 
 Volatility Research Lab is an independent quantitative finance research project investigating the inverse problem of calibrating stochastic volatility models to observed option market prices.
@@ -58,11 +72,14 @@ SABR, CEV, Bates, Rough Heston, and path-dependent volatility models are potenti
 
 ## Market Data
 
-The intended empirical study focuses on historical S&P 500 index options.
+The pilot uses historical S&P 500 index (SPX) end-of-day options from OptionsDX,
+with 2017 as the target year. See the [data documentation](data/README.md) for
+the current input requirements.
 
 The data pipeline will account for quote timestamps, strike prices, expiration conventions, bid-ask spreads, forward prices, discount factors, and static arbitrage restrictions.
 
-Data sources, availability, licensing conditions, preprocessing decisions, and sample selection criteria will be documented before empirical evaluation.
+The exact pilot file inventory, provider terms, and calibration sample selection
+are still to be documented.
 
 ## Experimental Methodology
 
@@ -99,9 +116,13 @@ Raw market data are excluded from version control.
 
 ## Current Status
 
-The foundational research environment, financial return calculations, historical volatility utilities, and preliminary statistical simulation tools have been implemented.
+Implemented: financial return and annualized volatility utilities, a seeded Monte
+Carlo experiment for estimator bias and variance, and the initial SPX chain
+loader and quote audit.
 
-Market data acquisition, numerical pricing, model calibration, and empirical research are in progress or planned.
+The next milestone is to document the pilot sample and quote conventions, then
+establish an independent Heston calibration baseline. The
+[research plan](research/research_plan.md) describes the planned comparisons.
 
 No empirical claims concerning the proposed calibration framework are made at this stage.
 
