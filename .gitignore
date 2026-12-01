@@ -221,3 +221,34 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# =====================================
+# Volatility Research Lab
+# =====================================
+
+# Virtual environment
+.venv/
+
+# Financial market datasets
+data/raw/
+data/processed/
+data/external/
+
+# Credentials and API keys
+kaggle.json
+.env
+.env.*
+!.env.example
+
+# Experiment artifacts
+results/cache/
+results/models/
+
+# Development tools
+.vscode/
+.idea/
+.ruff_cache/
+.pytest_cache/
+
+# macOS
+.DS_Store

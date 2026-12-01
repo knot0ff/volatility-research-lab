@@ -1,0 +1,20 @@
+[project]
+name = "Volatility Research Lab"
+random_seed = 42
+
+[market]
+underlying = "SPY"
+trading_days_per_year = 252
+
+[volatility]
+rolling_windows = [5, 22, 63]
+forecast_horizons = [1, 5, 22]
+
+[monte_carlo]
+n_paths = 10000
+n_steps = 252
+
+[paths]
+raw_data = "data/raw"
+processed_data = "data/processed"
+results = "results"
