@@ -2,7 +2,7 @@
 
 ## 1. Research Topic
 
-Comparative Analysis and Regime-Adaptive Calibration of Classical and Rough Volatility Models.
+Parameter Identifiability, Robust Calibration, and Hedging Risk in Classical and Rough Stochastic Volatility Models.
 
 ## 2. Research Motivation
 
@@ -16,7 +16,7 @@ A model with superior in-sample calibration accuracy does not necessarily provid
 
 **RQ2.** How stable and identifiable are calibrated model parameters across different market regimes?
 
-**RQ3.** Can regime-adaptive regularization improve calibration stability without materially degrading pricing accuracy?
+**RQ3.** Can identifiability-aware regularization improve calibration stability while retaining pricing accuracy?
 
 **RQ4.** Do improvements in calibration accuracy translate into improvements in out-of-sample pricing and dynamic hedging?
 
@@ -28,7 +28,7 @@ A model with superior in-sample calibration accuracy does not necessarily provid
 
 **H2.** Independent historical calibration may produce unstable parameter estimates despite acceptable pricing accuracy.
 
-**H3.** Regime-adaptive regularization may improve parameter stability relative to independent and fixed-regularization calibration.
+**H3.** Identifiability-aware regularization may improve parameter stability relative to independent calibration and fixed temporal regularization.
 
 **H4.** More complex volatility models do not necessarily dominate simpler models in out-of-sample pricing and hedging.
 
@@ -36,33 +36,25 @@ A model with superior in-sample calibration accuracy does not necessarily provid
 
 ## 5. Model Universe
 
-Core models:
-
-- Black–Scholes
-- CEV
-- SABR
-- Heston
-- Bergomi
-- Rough Bergomi
-
-Optional extensions:
-
-- Bates
-- Rough Heston
+Black–Scholes and SVI/SSVI are the pricing and implied volatility surface
+benchmarks. Heston is the primary stochastic volatility model for the first
+calibration study. Bergomi and Rough Bergomi are subsequent extensions.
+SABR, CEV, Bates, Rough Heston, and path-dependent models are optional.
 
 ## 6. Proposed Research Contribution
 
-Develop and evaluate a regime-adaptive calibration framework in which the regularization strength depends on observable market conditions.
+Evaluate regularization that depends on the local identifiability of parameter
+directions. Compare it with independent calibration, fixed temporal
+regularization, and regime-adaptive regularization under a common experimental
+protocol.
 
-Compare three calibration approaches:
+The first milestone is an independent Heston baseline on a fixed SPX sample.
+Recalibrate after controlled quote perturbations within the bid–ask spread and
+report changes in fitted parameters and pricing errors. Keep the sample,
+pricing objective, and optimizer settings fixed across perturbations.
 
-1. Independent calibration.
-2. Fixed temporal regularization.
-3. Regime-adaptive temporal regularization.
-
-The methodology will be evaluated under a common experimental protocol wherever the model parameterization permits meaningful comparison.
-
-The originality of the proposed framework must be established through a targeted literature review.
+Assess the originality and limitations of the proposed method through a
+targeted literature review.
 
 ## 7. Data Requirements
 
@@ -126,6 +118,6 @@ European-style index options are preferred. American-style options require expli
 2. Empirical volatility research report.
 3. Numerical option pricing library.
 4. Comparative volatility model benchmark.
-5. Regime-adaptive calibration framework.
+5. Identifiability-aware calibration framework.
 6. Out-of-sample pricing and hedging analysis.
 7. Final technical research paper.
