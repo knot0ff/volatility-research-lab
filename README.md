@@ -1,70 +1,71 @@
 # Volatility Research Lab
 
-**Stochastic Volatility Modeling, Option Pricing, Calibration and Dynamic Hedging**
+### From Classical to Rough Volatility: Comparative Modeling, Regime-Adaptive Calibration and Dynamic Hedging
 
-![Status](https://img.shields.io/badge/status-in%20development-orange)
-![Language](https://img.shields.io/badge/language-Python-blue)
+**Status:** Active research and development
 
 ## Overview
 
-Volatility Research Lab is an independent quantitative finance research project focused on stochastic volatility models, computational finance and empirical analysis of financial markets.
+Volatility Research Lab is an independent quantitative finance research project focused on mathematical modeling, numerical implementation, calibration, and empirical evaluation of volatility models using historical financial market data.
 
-The project aims to investigate the relationship between model complexity, calibration accuracy, volatility forecasting and dynamic hedging performance under different market regimes.
-
-## Research Question
-
-Can regime-adaptive calibration improve the stability and practical performance of stochastic volatility models?
+The project investigates the trade-off between mathematical complexity, numerical efficiency, calibration stability, predictive performance, and dynamic hedging effectiveness across classical, stochastic, and rough volatility models.
 
 ## Research Objectives
 
-- Analyze the statistical properties of financial returns and volatility.
-- Implement numerical methods for derivative pricing.
-- Develop and validate the Heston stochastic volatility model.
-- Calibrate stochastic volatility models to historical option market data.
-- Investigate parameter stability and identifiability.
-- Develop a regime-adaptive calibration framework.
-- Compare volatility forecasting models.
-- Evaluate dynamic hedging performance.
+- Develop a reproducible financial market data processing pipeline.
+- Investigate empirical properties of asset returns and volatility.
+- Construct and analyze implied volatility surfaces.
+- Implement classical, local, stochastic, and rough volatility models.
+- Develop and benchmark numerical option pricing algorithms.
+- Investigate parameter identifiability and calibration stability.
+- Design a regime-adaptive calibration framework.
+- Evaluate out-of-sample pricing and dynamic hedging performance.
+- Document mathematical derivations, numerical experiments, and empirical findings.
 
-## Mathematical Framework
+## Model Universe
 
-Planned models and methods:
+| Model | Classification | Research Focus |
+|---|---|---|
+| Black–Scholes | Constant volatility | Benchmark pricing and implied volatility |
+| CEV | Local volatility | State-dependent volatility |
+| SABR | Stochastic volatility | Smile dynamics and asymptotic pricing |
+| Heston | Stochastic volatility | Mean-reverting variance and Fourier pricing |
+| Bergomi | Forward variance | Forward variance dynamics |
+| Rough Bergomi | Rough volatility | Non-Markovian volatility dynamics |
 
-- Black–Scholes model
-- Heston stochastic volatility model
-- EWMA and GARCH models
-- Monte Carlo simulation
-- Finite difference methods
-- Fourier-based option pricing
-- Numerical optimization and statistical inference
+Potential extensions include Bates and Rough Heston models.
 
-## Data Sources
+## Central Research Question
 
-The project will use historical financial datasets from Kaggle and supplementary market data sources.
+Does increasing the mathematical and computational complexity of volatility models lead to meaningful improvements in calibration stability, out-of-sample pricing accuracy, and dynamic hedging performance across different market regimes?
 
-Raw market data will not be redistributed without appropriate permission.
+The proposed research direction investigates regime-adaptive regularization as a method for balancing market fit, parameter stability, and responsiveness to changing market conditions.
+
+## Research Methodology
+
+The planned evaluation framework includes:
+
+- Historical option market calibration.
+- Bid-ask-aware pricing error analysis.
+- Parameter sensitivity and identifiability analysis.
+- Numerical convergence and computational benchmarks.
+- Chronological train-validation-test separation.
+- Out-of-sample model evaluation.
+- Market regime analysis.
+- Dynamic hedging experiments.
+- Statistical robustness and sensitivity analysis.
+
+## Repository Structure
+
+- `configs/` — Research and experiment configurations.
+- `data/` — Data documentation and local market datasets.
+- `experiments/` — Reproducible numerical experiments.
+- `notebooks/` — Exploratory analysis and research visualizations.
+- `research/` — Mathematical derivations, methodology, and research logs.
+- `results/` — Research figures and statistical tables.
+- `src/volatility_lab/` — Core quantitative research library.
+- `tests/` — Numerical and mathematical validation tests.
 
 ## Technology Stack
 
-Python, NumPy, Pandas, SciPy, Matplotlib, QuantLib, scikit-learn, pytest and Jupyter.
-
-## Research Roadmap
-
-- [ ] Phase 1 — Financial data analysis
-- [ ] Phase 2 — Numerical option pricing
-- [ ] Phase 3 — Heston model implementation and calibration
-- [ ] Phase 4 — Volatility forecasting
-- [ ] Phase 5 — Regime-adaptive calibration and hedging
-- [ ] Phase 6 — Research validation and final report
-
-## Project Status
-
-Currently in development.
-
-## Author
-
-Independent quantitative finance research project.
-
-Academic background: Mechanics and Mathematical Modeling.
-
-Research interests: stochastic volatility, financial mathematics, numerical methods and quantitative research.
+Python, NumPy, Sci
