@@ -1,71 +1,124 @@
 # Volatility Research Lab
 
-### From Classical to Rough Volatility: Comparative Modeling, Regime-Adaptive Calibration and Dynamic Hedging
+### Identifiability, Robust Calibration and Hedging Risk in Classical and Rough Stochastic Volatility Models
 
-**Status:** Active research and development
+**Research status:** Work in progress
 
-## Overview
+## Abstract
 
-Volatility Research Lab is an independent quantitative finance research project focused on mathematical modeling, numerical implementation, calibration, and empirical evaluation of volatility models using historical financial market data.
+Volatility Research Lab is an independent quantitative finance research project investigating the inverse problem of calibrating stochastic volatility models to observed option market prices.
 
-The project investigates the trade-off between mathematical complexity, numerical efficiency, calibration stability, predictive performance, and dynamic hedging effectiveness across classical, stochastic, and rough volatility models.
+The research focuses on parameter identifiability, numerical stability, calibration uncertainty, and their implications for model risk and dynamic hedging.
 
-## Research Objectives
+The central motivation is that accurate reconstruction of an implied volatility surface does not necessarily imply reliable parameter estimation, predictive performance, or robust hedging.
 
-- Develop a reproducible financial market data processing pipeline.
-- Investigate empirical properties of asset returns and volatility.
-- Construct and analyze implied volatility surfaces.
-- Implement classical, local, stochastic, and rough volatility models.
-- Develop and benchmark numerical option pricing algorithms.
-- Investigate parameter identifiability and calibration stability.
-- Design a regime-adaptive calibration framework.
-- Evaluate out-of-sample pricing and dynamic hedging performance.
-- Document mathematical derivations, numerical experiments, and empirical findings.
+The project combines mathematical modeling, numerical analysis, statistical inference, optimization, and empirical investigation of historical option market data.
+
+## Research Questions
+
+- To what extent are stochastic volatility model parameters identifiable from observed option prices?
+- How does market quote uncertainty propagate into calibrated parameters, option prices, and hedge sensitivities?
+- Can sensitivity-aware regularization improve calibration robustness relative to conventional calibration approaches?
+- How does model complexity affect numerical stability, generalization, and hedging performance?
+
+## Proposed Research Contribution
+
+The project investigates an identifiability-aware adaptive regularization framework for stochastic volatility calibration.
+
+The proposed approach aims to distinguish well-identified and weakly identified parameter directions and adapt regularization accordingly.
+
+Its effectiveness will be evaluated against independent calibration, fixed temporal regularization, and regime-adaptive calibration.
+
+The originality and limitations of the proposed methodology will be assessed against existing research on inverse problems, stochastic volatility calibration, and model risk.
+
+## Mathematical Framework
+
+The planned research methodology includes:
+
+- Stochastic differential equations and risk-neutral pricing.
+- Characteristic functions and Fourier-based option valuation.
+- Monte Carlo simulation and numerical convergence analysis.
+- Forward variance and rough volatility modeling.
+- Nonlinear inverse problems and constrained optimization.
+- Sensitivity analysis, singular value decomposition, and parameter identifiability.
+- Regularization and uncertainty propagation.
+- Statistical evaluation and dynamic hedging.
 
 ## Model Universe
 
-| Model | Classification | Research Focus |
-|---|---|---|
-| Black–Scholes | Constant volatility | Benchmark pricing and implied volatility |
-| CEV | Local volatility | State-dependent volatility |
-| SABR | Stochastic volatility | Smile dynamics and asymptotic pricing |
-| Heston | Stochastic volatility | Mean-reverting variance and Fourier pricing |
-| Bergomi | Forward variance | Forward variance dynamics |
-| Rough Bergomi | Rough volatility | Non-Markovian volatility dynamics |
+| Model | Research role |
+|---|---|
+| Black–Scholes | Pricing and implied volatility benchmark |
+| SVI / SSVI | Implied volatility surface benchmark |
+| Heston | Markovian stochastic volatility |
+| Bergomi | Forward variance dynamics |
+| Rough Bergomi | Non-Markovian rough volatility |
 
-Potential extensions include Bates and Rough Heston models.
+SABR, CEV, Bates, Rough Heston, and path-dependent volatility models are potential extensions, subject to their relevance to the research questions.
 
-## Central Research Question
+## Market Data
 
-Does increasing the mathematical and computational complexity of volatility models lead to meaningful improvements in calibration stability, out-of-sample pricing accuracy, and dynamic hedging performance across different market regimes?
+The intended empirical study focuses on historical S&P 500 index options.
 
-The proposed research direction investigates regime-adaptive regularization as a method for balancing market fit, parameter stability, and responsiveness to changing market conditions.
+The data pipeline will account for quote timestamps, strike prices, expiration conventions, bid-ask spreads, forward prices, discount factors, and static arbitrage restrictions.
 
-## Research Methodology
+Data sources, availability, licensing conditions, preprocessing decisions, and sample selection criteria will be documented before empirical evaluation.
 
-The planned evaluation framework includes:
+## Experimental Methodology
 
-- Historical option market calibration.
-- Bid-ask-aware pricing error analysis.
-- Parameter sensitivity and identifiability analysis.
-- Numerical convergence and computational benchmarks.
-- Chronological train-validation-test separation.
-- Out-of-sample model evaluation.
-- Market regime analysis.
-- Dynamic hedging experiments.
-- Statistical robustness and sensitivity analysis.
+The research framework will evaluate:
+
+- In-sample pricing accuracy.
+- Out-of-sample generalization.
+- Parameter sensitivity and identifiability.
+- Calibration stability under market quote perturbations.
+- Numerical accuracy and computational performance.
+- Performance across market regimes.
+- Hedge sensitivity and dynamic hedging risk, subject to data availability.
+
+Experimental configurations and evaluation criteria will be documented before final model comparisons.
 
 ## Repository Structure
 
-- `configs/` — Research and experiment configurations.
-- `data/` — Data documentation and local market datasets.
-- `experiments/` — Reproducible numerical experiments.
+- `configs/` — Research and numerical experiment configurations.
+- `data/` — Market data documentation and local datasets.
+- `experiments/` — Reproducible computational experiments.
 - `notebooks/` — Exploratory analysis and research visualizations.
-- `research/` — Mathematical derivations, methodology, and research logs.
-- `results/` — Research figures and statistical tables.
+- `research/` — Research methodology, mathematical derivations, and scientific paper.
+- `results/` — Empirical results, figures, and statistical tables.
 - `src/volatility_lab/` — Core quantitative research library.
-- `tests/` — Numerical and mathematical validation tests.
+- `tests/` — Mathematical and numerical validation.
 
-## Technology Stack
+## Scientific Integrity and Reproducibility
 
-Python, NumPy, Sci
+The project distinguishes model assumptions from empirical evidence and risk-neutral pricing from physical-measure forecasting.
+
+Research experiments will use explicit configurations, controlled random number generation, chronological data partitions, numerical validation, and transparent reporting of limitations.
+
+Raw market data are excluded from version control.
+
+## Current Status
+
+The foundational research environment, financial return calculations, historical volatility utilities, and preliminary statistical simulation tools have been implemented.
+
+Market data acquisition, numerical pricing, model calibration, and empirical research are in progress or planned.
+
+No empirical claims concerning the proposed calibration framework are made at this stage.
+
+## Research Paper
+
+A technical research paper will accompany the implementation, documenting the mathematical framework, numerical methods, empirical findings, and limitations.
+
+## Selected References
+
+- Heston (1993). A Closed-Form Solution for Options with Stochastic Volatility with Applications to Bond and Currency Options.
+- Gatheral and Jacquier (2014). Arbitrage-Free SVI Volatility Surfaces.
+- Bayer, Friz and Gatheral (2016). Pricing Under Rough Volatility.
+- Gatheral, Jaisson and Rosenbaum (2018). Volatility Is Rough.
+- Guyon and Lekeufack (2023). Volatility Is (Mostly) Path-Dependent.
+- Cont and Das (2024). Rough Volatility: Fact or Artefact?
+- Abi Jaber and Li (2025). Volatility Models in Practice: Rough, Path-Dependent, or Markovian?
+
+## License
+
+MIT License.
