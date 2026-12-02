@@ -114,17 +114,42 @@ Research experiments will use explicit configurations, controlled random number 
 
 Raw market data are excluded from version control.
 
-## Current Status
+## Current Research Status
 
-Implemented: financial return and annualized volatility utilities, a seeded Monte
-Carlo experiment for estimator bias and variance, and the initial SPX chain
-loader and quote audit.
+The initial research infrastructure includes financial return
+and annualized volatility utilities, a seeded Monte Carlo
+experiment for estimator bias and variance, and an SPX
+option chain data pipeline.
 
-The next milestone is to document the pilot sample and quote conventions, then
-establish an independent Heston calibration baseline. The
-[research plan](research/research_plan.md) describes the planned comparisons.
+The [research plan](research/research_plan.md) describes
+the planned methodology and model comparisons.
 
-No empirical claims concerning the proposed calibration framework are made at this stage.
+### Stage 01 — Market Data Acquisition and Quality Assessment
+
+Completed using historical SPX end-of-day option chains for 2017.
+
+### Stage 02 — Empirical Analysis of Market Quote Uncertainty
+
+Completed.
+
+- Option chain transformation and quote filtering.
+- Absolute and relative bid-ask spread analysis.
+- Conditional spread analysis across spot log-moneyness and maturity.
+- Joint moneyness–maturity spread analysis.
+- Reproducible numerical results and scientific visualizations.
+
+The empirical study covers 2,047,210 raw option observations across 250 trading dates, with 1,850,943 observations retained after filtering.
+
+The results reveal substantial heterogeneity in quoted spreads across the option surface, motivating further investigation of calibration weighting schemes and parameter sensitivity to market quote uncertainty.
+
+### Stage 03 — Option Pricing and Implied Volatility
+
+Next research stage.
+
+- Black–Scholes pricing framework.
+- Numerical implied volatility inversion.
+- Implied volatility surface construction.
+- Static arbitrage assessment.
 
 ## Research Paper
 
@@ -142,4 +167,5 @@ A technical research paper will accompany the implementation, documenting the ma
 
 ## License
 
-MIT License.
+The source code is released under the MIT License.
+Third-party market data are subject to their respective licensing terms.
