@@ -12,12 +12,8 @@ requires-python = ">=3.13"
 dependencies = [
     "numpy",
     "pandas",
-    "scipy",
     "matplotlib",
     "seaborn",
-    "statsmodels",
-    "scikit-learn",
-    "pyarrow",
 ]
 
 [project.optional-dependencies]
