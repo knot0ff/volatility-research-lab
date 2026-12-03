@@ -99,7 +99,7 @@ def plot_spot_difference(comparison: pd.DataFrame, missing: pd.DatetimeIndex) ->
         SPOT_THRESHOLD_BPS,
         color="grey",
         alpha=0.15,
-        label=f"±{SPOT_THRESHOLD_BPS:g} bp",
+        label=f"+/-{SPOT_THRESHOLD_BPS:g} bp",
     )
     for i, date in enumerate(missing):
         axes[0].axvline(
@@ -110,7 +110,7 @@ def plot_spot_difference(comparison: pd.DataFrame, missing: pd.DatetimeIndex) ->
             label="Missing quote date" if i == 0 else None,
         )
     axes[0].set_xlabel("Quote date")
-    axes[0].set_ylabel("Vendor spot − reference close (bp)")
+    axes[0].set_ylabel("Vendor spot - reference close (bp)")
     axes[0].legend(loc="upper left")
     axes[0].grid(alpha=0.2)
 
@@ -121,7 +121,7 @@ def plot_spot_difference(comparison: pd.DataFrame, missing: pd.DatetimeIndex) ->
     axes[1].grid(alpha=0.2)
     axes[1].sharey(axes[0])
 
-    fig.suptitle("SPX Vendor Spot Against the S&P 500 Close — 2017")
+    fig.suptitle("SPX Vendor Spot Against the S&P 500 Close (2017)")
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "004_spot_difference.png", dpi=300)
     plt.close(fig)

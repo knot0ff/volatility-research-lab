@@ -171,7 +171,7 @@ def plot_spread_distributions(df: pd.DataFrame) -> None:
     axes[1].set_xlabel("Relative bid-ask spread (%)")
     axes[1].set_ylabel("Density")
 
-    fig.suptitle("SPX Bid-Ask Spread Distributions — 2017")
+    fig.suptitle("SPX Bid-Ask Spread Distributions (2017)")
 
     axes[0].legend()
     axes[1].legend()
@@ -218,7 +218,7 @@ def plot_spread_by_moneyness(stats: pd.DataFrame) -> None:
     plt.axvline(x=0, color="black", ls="--", label="ATM")
     plt.xlabel("Spot log-moneyness")
     plt.ylabel("Relative bid-ask spread (%)")
-    plt.title("SPX Bid-Ask Relative Spread by Moneyness — 2017")
+    plt.title("SPX Bid-Ask Relative Spread by Moneyness (2017)")
     plt.legend()
     plt.grid(alpha=0.2)
     plt.tight_layout()
@@ -264,7 +264,7 @@ def plot_spread_by_maturity(stats: pd.DataFrame) -> None:
     plt.xscale("log")
     plt.xlabel("Time to expiration (days, log scale)")
     plt.ylabel("Relative bid-ask spread (%)")
-    plt.title("SPX Relative Bid-Ask Spread by Maturity — 2017")
+    plt.title("SPX Relative Bid-Ask Spread by Maturity (2017)")
     plt.legend()
     plt.grid(alpha=0.2)
     plt.tight_layout()
