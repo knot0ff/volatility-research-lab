@@ -129,8 +129,10 @@ In progress.
 
 - Done: monthly file loading and a quote audit for 2017 (250 trading dates).
 - Done: tested quote filtering with a per-rule report of removed quotes.
-- Open: trading calendar completeness, AM/PM settlement of expirations, and
-  quote timestamps.
+- Done: trading calendar audit against FRED S&P 500 closes. One trading day,
+  2017-09-27, has no quotes. The vendor spot matches the official close to
+  -0.11 +/- 1.23 bp, so it is a snapshot taken at about 16:00.
+- Open: AM/PM settlement of third-Friday expirations.
 
 ### Stage 02: Empirical Analysis of Market Quote Uncertainty
 
@@ -145,10 +147,15 @@ In progress.
 
 ### Stage 03: Option Pricing and Implied Volatility
 
-Planned.
+In progress.
 
-- Forward prices and discount factors from put-call parity.
-- Black-76 pricing and implied volatility inversion.
+- Done: forward prices and discount factors from put-call parity, fitted
+  across strikes by least squares weighted with bid-ask spreads, for every
+  date and expiry of 2017. Beyond 100 days the implied rate is stable at
+  about 1.5-2.0%, above the Fed target range. Below 30 days it is too noisy
+  to use: 19% of fits give a discount factor above one.
+- Open: the source of block-wise parity residuals across strike ranges.
+- Planned: Black-76 pricing and implied volatility inversion.
 - Implied volatility surface construction and static arbitrage checks.
 
 ## Research Paper
