@@ -116,40 +116,40 @@ Raw market data are excluded from version control.
 
 ## Current Research Status
 
-The initial research infrastructure includes financial return
-and annualized volatility utilities, a seeded Monte Carlo
-experiment for estimator bias and variance, and an SPX
-option chain data pipeline.
+The repository currently covers the data stage of the project: loading SPX
+end-of-day option chains, filtering quotes, and describing bid-ask spreads.
+It also contains tested utilities for returns and annualized volatility.
+Option pricing and model calibration are not implemented yet.
 
-The [research plan](research/research_plan.md) describes
-the planned methodology and model comparisons.
+The [research plan](research/research_plan.md) describes the planned
+methodology and model comparisons.
 
-### Stage 01 — Market Data Acquisition and Quality Assessment
+### Stage 01: Market Data Acquisition and Quality Assessment
 
-Completed using historical SPX end-of-day option chains for 2017.
+In progress.
 
-### Stage 02 — Empirical Analysis of Market Quote Uncertainty
+- Done: monthly file loading and a quote audit for 2017 (250 trading dates).
+- Open: trading calendar completeness, AM/PM settlement of expirations,
+  quote timestamps, and tests for the data modules.
 
-Completed.
+### Stage 02: Empirical Analysis of Market Quote Uncertainty
 
-- Option chain transformation and quote filtering.
-- Absolute and relative bid-ask spread analysis.
-- Conditional spread analysis across spot log-moneyness and maturity.
-- Joint moneyness–maturity spread analysis.
-- Reproducible numerical results and scientific visualizations.
+In progress.
 
-The empirical study covers 2,047,210 raw option observations across 250 trading dates, with 1,850,943 observations retained after filtering.
+- Done: bid-ask spread analysis by option type, spot log-moneyness, and
+  maturity. Of 2,047,210 raw option observations, 1,850,943 remain after
+  filtering.
+- Under review: the reported call-put asymmetry. The current comparison mixes
+  in-the-money and out-of-the-money options, so it should not yet be read as a
+  difference between calls and puts.
 
-The results reveal substantial heterogeneity in quoted spreads across the option surface, motivating further investigation of calibration weighting schemes and parameter sensitivity to market quote uncertainty.
+### Stage 03: Option Pricing and Implied Volatility
 
-### Stage 03 — Option Pricing and Implied Volatility
+Planned.
 
-Next research stage.
-
-- Black–Scholes pricing framework.
-- Numerical implied volatility inversion.
-- Implied volatility surface construction.
-- Static arbitrage assessment.
+- Forward prices and discount factors from put-call parity.
+- Black-76 pricing and implied volatility inversion.
+- Implied volatility surface construction and static arbitrage checks.
 
 ## Research Paper
 
