@@ -15,8 +15,9 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-The test suite runs without market data. See the [SPX pilot setup](data/README.md)
-for the input files and the quote audit command.
+Tests for the data modules are in progress; until they are added, `pytest`
+reports that no tests ran. Tests will not require market data. See the
+[SPX pilot setup](data/README.md) for the input files and the quote audit command.
 
 ## Abstract
 
@@ -118,7 +119,6 @@ Raw market data are excluded from version control.
 
 The repository currently covers the data stage of the project: loading SPX
 end-of-day option chains, filtering quotes, and describing bid-ask spreads.
-It also contains tested utilities for returns and annualized volatility.
 Option pricing and model calibration are not implemented yet.
 
 The [research plan](research/research_plan.md) describes the planned
