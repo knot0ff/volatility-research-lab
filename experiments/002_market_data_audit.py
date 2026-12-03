@@ -1,3 +1,5 @@
+"""Audit of raw SPX option chain files: coverage, duplicates, and quote quality."""
+
 import pandas as pd
 
 from volatility_lab.data.market_data import load_option_dataset
@@ -5,7 +7,10 @@ from volatility_lab.data.market_data import load_option_dataset
 
 def audit_quotes(bid: pd.Series, ask: pd.Series) -> dict[str, int]:
     """
-    Audit quotes for bid and ask prices
+    Count missing, negative, zero, crossed, and locked bid-ask quotes.
+
+    The categories overlap: a positive locked quote is counted both as locked
+    and as positive ordered.
     """
     audit_results = {
         "missing quotes": (bid.isna() | ask.isna()).sum(),
@@ -21,7 +26,7 @@ def audit_quotes(bid: pd.Series, ask: pd.Series) -> dict[str, int]:
 
 
 def dte_validation(dte: pd.Series) -> dict[str, int]:
-
+    """Count negative, zero, and positive vendor-reported days to expiry."""
     dte_results = {
         "DTE <0": (dte < 0).sum(),
         "DTE=0": (dte == 0).sum(),
