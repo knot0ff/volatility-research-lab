@@ -31,6 +31,7 @@ PUT_COLOR = "tab:red"
 
 
 def analyze_spread_by_moneyness(df: pd.DataFrame) -> pd.DataFrame:
+    """Summarize relative spreads by option type and spot log-moneyness bin."""
     df = df.copy()
     df["moneyness_bin"] = pd.cut(df["log_moneyness"], bins=MONEYNESS_BINS, right=False)
     groups = df.groupby(["option_type", "moneyness_bin"], observed=True)[
@@ -50,6 +51,7 @@ def analyze_spread_by_moneyness(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def analyze_spread_by_maturity(df: pd.DataFrame) -> pd.DataFrame:
+    """Summarize relative spreads by option type and days-to-expiry bin."""
     df = df.copy()
     df["dte_bin"] = pd.cut(df["dte"], bins=DTE_BINS, right=False)
     groups = df.groupby(["option_type", "dte_bin"], observed=True)["relative_spread"]
@@ -69,6 +71,7 @@ def analyze_spread_by_maturity(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def analyze_spread_surface(df: pd.DataFrame) -> pd.DataFrame:
+    """Summarize relative spreads by option type, maturity bin, and moneyness bin."""
     df = df.copy()
     df["dte_bin"] = pd.cut(df["dte"], bins=DTE_BINS, right=False)
     df["moneyness_bin"] = pd.cut(df["log_moneyness"], bins=MONEYNESS_BINS, right=False)
@@ -95,6 +98,7 @@ def analyze_spread_surface(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def plot_spread_distributions(df: pd.DataFrame) -> None:
+    """Plot absolute and relative spread histograms for calls and puts."""
     fig, axes = plt.subplots(1, 2, figsize=(16, 6))
     calls = df.loc[df["option_type"] == "call"]
     puts = df.loc[df["option_type"] == "put"]
@@ -269,6 +273,7 @@ def plot_spread_by_maturity(stats: pd.DataFrame) -> None:
 
 
 def plot_spread_surface(stats: pd.DataFrame) -> None:
+    """Plot median relative spread heatmaps by maturity and moneyness."""
     calls = stats.loc[stats["option_type"] == "call"]
     puts = stats.loc[stats["option_type"] == "put"]
     call_matrix = calls.pivot(
@@ -316,13 +321,15 @@ def plot_spread_surface(stats: pd.DataFrame) -> None:
 
 
 def main() -> None:
+    """Run the quote uncertainty analysis and write its tables and figures."""
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
     df = load_option_dataset("data/raw/spx_options")
 
     prep_quote = prepare_quote_sample(df)
-    filtered_quote = clean_quote_sample(prep_quote)
+    filtered_quote, filter_report = clean_quote_sample(prep_quote)
+    filter_report.to_csv(TABLES_DIR / "003_filter_report.csv", index=False)
     clean_quote = compute_quote_features(filtered_quote)
     feature_columns = [
         "mid_price",
