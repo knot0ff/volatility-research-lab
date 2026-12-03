@@ -145,3 +145,33 @@ def compute_quote_features(df: pd.DataFrame) -> pd.DataFrame:
         clean_quote["underlying_last"]
     )
     return clean_quote
+
+
+def build_quote_sample(
+    chains: pd.DataFrame, rules: Mapping[str, QuoteRule] = QUOTE_RULES
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Turn raw option chains into a clean long-format sample with quote features.
+
+    Runs `prepare_quote_sample`, `clean_quote_sample`, and
+    `compute_quote_features` in this order.
+
+    Parameters
+    ----------
+    chains : pd.DataFrame
+        Wide-format option chains, as returned by `load_option_chain` or
+        `load_option_dataset`.
+    rules : Mapping[str, QuoteRule], optional
+        Admissibility rules passed to `clean_quote_sample`.
+
+    Returns
+    -------
+    quotes : pd.DataFrame
+        One row per admissible option, with the columns added by
+        `compute_quote_features`.
+    report : pd.DataFrame
+        The per-rule filter report from `clean_quote_sample`.
+    """
+    quotes = prepare_quote_sample(chains)
+    quotes, report = clean_quote_sample(quotes, rules)
+    return compute_quote_features(quotes), report

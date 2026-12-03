@@ -6,6 +6,7 @@ import pytest
 
 from volatility_lab.data.option_quotes import (
     QUOTE_RULES,
+    build_quote_sample,
     clean_quote_sample,
     compute_quote_features,
     prepare_quote_sample,
@@ -190,3 +191,13 @@ def test_features_do_not_modify_input() -> None:
     before = quotes.copy()
     compute_quote_features(quotes)
     pd.testing.assert_frame_equal(quotes, before)
+
+
+# build_quote_sample
+
+
+def test_build_matches_the_three_steps(wide_chain: pd.DataFrame) -> None:
+    quotes, report = build_quote_sample(wide_chain)
+    expected, expected_report = clean_quote_sample(prepare_quote_sample(wide_chain))
+    pd.testing.assert_frame_equal(quotes, compute_quote_features(expected))
+    pd.testing.assert_frame_equal(report, expected_report)
