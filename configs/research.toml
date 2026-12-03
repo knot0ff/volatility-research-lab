@@ -15,14 +15,6 @@ provider = "OptionsDX"
 pilot_year = 2017
 file_format = "csv"
 
-[volatility]
-rolling_windows = [5, 22, 63]
-forecast_horizons = [1, 5, 22]
-
-[monte_carlo]
-n_paths = 10000
-n_steps = 252
-
 [paths]
 raw_data = "data/raw"
 options_data = "data/raw/spx_options"
