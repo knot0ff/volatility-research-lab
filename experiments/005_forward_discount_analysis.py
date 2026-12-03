@@ -45,6 +45,20 @@ FED_TARGET_RANGE = pd.DataFrame(
     }
 )
 
+# Maturity buckets, in days, for the plausibility checks.
+MATURITY_BUCKETS = [MIN_DTE_FOR_RATES, 30, 100, np.inf]
+MATURITY_LABELS = ["7-30 days", "30-100 days", "100+ days"]
+
+# Economic bounds every parity fit should meet in 2017. Each check maps the
+# parity table to a boolean Series: True means the slice passes. NaN fails.
+PLAUSIBILITY_CHECKS = {
+    "at least 10 call-put pairs": lambda c: c["n_pairs"] >= 10,
+    "0 < D <= 1": lambda c: (c["discount"] > 0) & (c["discount"] <= 1),
+    "0% <= r <= 5%": lambda c: c["rate"].between(0.0, 0.05),
+    "|r - Fed mid| <= 1 pp": lambda c: (c["rate"] - c["fed_mid"]).abs() <= 0.01,
+    "|F / S - 1| <= 2%": lambda c: c["forward_premium_bps"].abs() <= 200,
+}
+
 # Analysis
 
 
@@ -115,6 +129,52 @@ def short_rate_series(curve: pd.DataFrame, dte: float) -> pd.DataFrame:
     return valid.loc[closest].set_index("quote_date")
 
 
+def fed_target_midpoint(dates: pd.Series) -> pd.Series:
+    """Midpoint of the Fed funds target range on each date, as a fraction."""
+    midpoint = (FED_TARGET_RANGE["lower"] + FED_TARGET_RANGE["upper"]) / 200
+    steps = pd.Series(midpoint.to_numpy(), index=FED_TARGET_RANGE["start"])
+    positions = steps.index.searchsorted(dates, side="right") - 1
+    return pd.Series(steps.to_numpy()[positions], index=dates.index)
+
+
+def plausibility_table(curve: pd.DataFrame) -> pd.DataFrame:
+    """
+    Check the parity fits against economic bounds, by maturity bucket.
+
+    Parameters
+    ----------
+    curve : pd.DataFrame
+        Output of `estimate_parity_curve`.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per check and maturity bucket, for slices with dte of at least
+        `MIN_DTE_FOR_RATES`, with columns `check`, `maturity`, `slices`,
+        `failed`, and `share_failed`. A slice without a fit fails every check.
+    """
+    usable = curve[curve["dte"] >= MIN_DTE_FOR_RATES].copy()
+    usable["fed_mid"] = fed_target_midpoint(usable["quote_date"])
+    usable["maturity"] = pd.cut(
+        usable["dte"], bins=MATURITY_BUCKETS, labels=MATURITY_LABELS, right=False
+    )
+    rows = []
+    for name, check in PLAUSIBILITY_CHECKS.items():
+        passed = check(usable)
+        for maturity, group in passed.groupby(usable["maturity"], observed=True):
+            rows.append(
+                {
+                    "check": name,
+                    "maturity": maturity,
+                    "slices": len(group),
+                    "failed": int((~group).sum()),
+                }
+            )
+    table = pd.DataFrame(rows)
+    table["share_failed"] = table["failed"] / table["slices"]
+    return table
+
+
 # Visualization
 
 
@@ -133,12 +193,12 @@ def plot_parity_fit(example: pd.DataFrame) -> None:
         2, 1, figsize=(12, 8), sharex=True, gridspec_kw={"height_ratios": [2, 1]}
     )
     axes[0].scatter(
-        strikes, call_minus_put, s=10, color="tab:blue", label="C − P (mid)"
+        strikes, call_minus_put, s=10, color="tab:blue", label="C - P (mid)"
     )
-    axes[0].plot(strikes, fitted, color="black", lw=1, label="Fitted D (F − K)")
+    axes[0].plot(strikes, fitted, color="black", lw=1, label="Fitted D (F - K)")
     axes[0].axvline(spot, color="tab:grey", ls=":", label="Spot")
     axes[0].axvline(forward, color="tab:red", ls="--", lw=1, label="Implied forward")
-    axes[0].set_ylabel("C − P (index points)")
+    axes[0].set_ylabel("C - P (index points)")
     axes[0].legend()
     axes[0].grid(alpha=0.2)
 
@@ -152,7 +212,7 @@ def plot_parity_fit(example: pd.DataFrame) -> None:
     date = example["quote_date"].iloc[0].date()
     expiry = example["expire_date"].iloc[0].date()
     fig.suptitle(
-        f"Put-Call Parity Fit — {date}, expiry {expiry}: "
+        f"Put-Call Parity Fit, {date}, expiry {expiry}: "
         f"F = {forward:.2f}, D = {discount:.5f}"
     )
     fig.tight_layout()
@@ -169,8 +229,8 @@ def plot_rate_term_structure(curve: pd.DataFrame) -> None:
         ax.plot(day["dte"], day["rate"] * 100, marker=".", label=str(date.date()))
     ax.set_xscale("log")
     ax.set_xlabel("Days to expiry (log scale)")
-    ax.set_ylabel("Implied rate, −ln(D)/T (%)")
-    ax.set_title("Parity-Implied Rate Term Structure — 2017")
+    ax.set_ylabel("Implied rate, -ln(D)/T (%)")
+    ax.set_title("Parity-Implied Rate Term Structure (2017)")
     ax.legend(title="Quote date")
     ax.grid(alpha=0.2, which="both")
     fig.tight_layout()
@@ -202,7 +262,7 @@ def plot_short_rate(short_rate: pd.DataFrame) -> None:
     )
     ax.set_xlabel("Quote date")
     ax.set_ylabel("Rate (%)")
-    ax.set_title("Short Parity-Implied Rate Against the Fed Target Range — 2017")
+    ax.set_title("Short Parity-Implied Rate Against the Fed Target Range (2017)")
     ax.legend()
     ax.grid(alpha=0.2)
     fig.tight_layout()
@@ -229,6 +289,9 @@ def main() -> None:
     plot_rate_term_structure(curve)
     plot_short_rate(short_rate)
 
+    checks = plausibility_table(curve)
+    checks.to_csv(TABLES_DIR / "005_plausibility_checks.csv", index=False)
+
     fitted = curve.dropna(subset=["discount"])
     usable = fitted[fitted["dte"] >= MIN_DTE_FOR_RATES]
     print(f"Date-expiry slices: {len(curve):,}")
@@ -238,7 +301,13 @@ def main() -> None:
     print(f"Slices with dte >= {MIN_DTE_FOR_RATES}: {len(usable):,}")
     print("\nImplied rate (%), dte >= 7:")
     print((usable["rate"] * 100).describe().round(3).to_string())
-    print("\nDiscount factors above 1:", int((usable["discount"] > 1).sum()))
+    print("\nShare of slices failing each check, by maturity:")
+    shares = checks.pivot(index="check", columns="maturity", values="share_failed")
+    print(
+        shares.loc[list(PLAUSIBILITY_CHECKS), MATURITY_LABELS].to_string(
+            float_format="{:.1%}".format
+        )
+    )
     print("\nShort rate (%) by month, median:")
     monthly = short_rate["rate"].groupby(short_rate.index.month).median() * 100
     print(monthly.round(3).to_string())
