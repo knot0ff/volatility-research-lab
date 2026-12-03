@@ -15,9 +15,8 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-Tests for the data modules are in progress; until they are added, `pytest`
-reports that no tests ran. Tests will not require market data. See the
-[SPX pilot setup](data/README.md) for the input files and the quote audit command.
+The test suite runs without market data. See the [SPX pilot setup](data/README.md)
+for the input files and the quote audit command.
 
 ## Abstract
 
@@ -129,8 +128,9 @@ methodology and model comparisons.
 In progress.
 
 - Done: monthly file loading and a quote audit for 2017 (250 trading dates).
-- Open: trading calendar completeness, AM/PM settlement of expirations,
-  quote timestamps, and tests for the data modules.
+- Done: tested quote filtering with a per-rule report of removed quotes.
+- Open: trading calendar completeness, AM/PM settlement of expirations, and
+  quote timestamps.
 
 ### Stage 02: Empirical Analysis of Market Quote Uncertainty
 
