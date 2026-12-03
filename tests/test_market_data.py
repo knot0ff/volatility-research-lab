@@ -7,6 +7,7 @@ import pytest
 
 from volatility_lab.data.market_data import (
     audit_trading_calendar,
+    compare_spot_with_reference,
     load_option_chain,
     load_option_dataset,
     load_reference_closes,
@@ -178,3 +179,80 @@ def test_closes_give_trading_days_for_calendar_audit(tmp_path: Path) -> None:
         missing, pd.DatetimeIndex(["2017-01-17"]), check_names=False
     )
     assert extra.empty
+
+
+# compare_spot_with_reference
+
+
+def make_quotes(rows: list[tuple[str, float]]) -> pd.DataFrame:
+    """Option rows with only the columns the spot comparison reads."""
+    dates, spots = zip(*rows)
+    return pd.DataFrame(
+        {"quote_date": pd.to_datetime(list(dates)), "underlying_last": spots}
+    )
+
+
+def make_closes(rows: dict[str, float]) -> pd.Series:
+    return pd.Series(
+        rows.values(), index=pd.to_datetime(list(rows)), name="reference_close"
+    )
+
+
+def test_spot_comparison_has_one_row_per_quote_date() -> None:
+    quotes = make_quotes(
+        [("2017-01-04", 2270.0), ("2017-01-03", 2257.44), ("2017-01-03", 2257.44)]
+    )
+    closes = make_closes({"2017-01-03": 2257.83, "2017-01-04": 2270.75})
+    result = compare_spot_with_reference(quotes, closes)
+    assert list(result.columns) == [
+        "vendor_spot",
+        "reference_close",
+        "diff_points",
+        "diff_bps",
+    ]
+    assert list(result.index) == list(pd.to_datetime(["2017-01-03", "2017-01-04"]))
+
+
+def test_spot_comparison_values() -> None:
+    quotes = make_quotes([("2017-01-03", 2257.44)])
+    closes = make_closes({"2017-01-03": 2257.83})
+    row = compare_spot_with_reference(quotes, closes).iloc[0]
+    assert row["vendor_spot"] == 2257.44
+    assert row["reference_close"] == 2257.83
+    assert row["diff_points"] == pytest.approx(-0.39)
+    assert row["diff_bps"] == pytest.approx((2257.44 / 2257.83 - 1) * 1e4)
+    assert row["diff_bps"] == pytest.approx(-1.727, abs=1e-3)
+
+
+def test_spot_comparison_is_zero_when_prices_match() -> None:
+    quotes = make_quotes([("2017-01-03", 2257.83)])
+    closes = make_closes({"2017-01-03": 2257.83})
+    row = compare_spot_with_reference(quotes, closes).iloc[0]
+    assert row["diff_points"] == 0.0
+    assert row["diff_bps"] == 0.0
+
+
+def test_spot_comparison_keeps_dates_without_reference() -> None:
+    quotes = make_quotes([("2017-01-03", 2257.44), ("2017-01-04", 2270.0)])
+    closes = make_closes({"2017-01-03": 2257.83, "2017-01-16": float("nan")})
+    result = compare_spot_with_reference(quotes, closes)
+    assert len(result) == 2
+    assert pd.isna(result.loc["2017-01-04", "reference_close"])
+    assert pd.isna(result.loc["2017-01-04", "diff_bps"])
+    assert pd.Timestamp("2017-01-16") not in result.index
+
+
+def test_spot_comparison_rejects_spot_that_varies_within_a_day() -> None:
+    quotes = make_quotes(
+        [("2017-01-03", 2257.44), ("2017-01-03", 2258.00), ("2017-01-04", 2270.0)]
+    )
+    closes = make_closes({"2017-01-03": 2257.83, "2017-01-04": 2270.75})
+    with pytest.raises(ValueError, match="2017-01-03"):
+        compare_spot_with_reference(quotes, closes)
+
+
+def test_spot_comparison_allows_differences_within_tolerance() -> None:
+    quotes = make_quotes([("2017-01-03", 2257.44), ("2017-01-03", 2257.44 + 1e-12)])
+    closes = make_closes({"2017-01-03": 2257.83})
+    result = compare_spot_with_reference(quotes, closes)
+    assert len(result) == 1

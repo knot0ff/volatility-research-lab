@@ -98,3 +98,42 @@ def load_reference_closes(path: str | Path) -> pd.Series:
     df["observation_date"] = pd.to_datetime(df["observation_date"])
     df["SP500"] = pd.to_numeric(df["SP500"], errors="coerce")
     return df.set_index("observation_date")["SP500"].rename("reference_close")
+
+
+def compare_spot_with_reference(
+    quotes: pd.DataFrame, closes: pd.Series, tolerance: float = 1e-8
+) -> pd.DataFrame:
+    """
+    Compare the vendor's daily spot with a reference index close.
+
+    Parameters
+    ----------
+    quotes : pd.DataFrame
+        Option rows with `quote_date` and `underlying_last` columns.
+    closes : pd.Series
+        Reference closes named `reference_close` and indexed by date, as
+        returned by `load_reference_closes`.
+    tolerance : float, optional
+        Largest allowed spread of `underlying_last` within one quote date.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per quote date, indexed by `quote_date`, with columns
+        `vendor_spot`, `reference_close`, `diff_points` (vendor minus
+        reference, in index points), and `diff_bps` (relative difference, in
+        basis points). `reference_close` is NaN on dates absent from `closes`.
+
+    Raises
+    ------
+    ValueError
+        If `underlying_last` varies by more than `tolerance` within a date.
+    """
+    observed_spot = quotes.groupby("quote_date")["underlying_last"].agg(["min", "max"])
+    bad_dates = observed_spot[observed_spot["max"] - observed_spot["min"] > tolerance]
+    if not bad_dates.empty:
+        raise ValueError(f"Spot varies within a day on: {bad_dates.index.tolist()}")
+    result = observed_spot["min"].to_frame("vendor_spot").join(closes)
+    result["diff_points"] = result["vendor_spot"] - result["reference_close"]
+    result["diff_bps"] = (result["vendor_spot"] / result["reference_close"] - 1) * 10**4
+    return result
