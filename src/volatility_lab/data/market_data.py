@@ -1,4 +1,4 @@
-"""Loading of OptionsDX SPX end-of-day option chain files."""
+"""Loading and date auditing of OptionsDX SPX end-of-day option chain files."""
 
 from pathlib import Path
 
@@ -59,3 +59,33 @@ def load_option_dataset(directory: str | Path) -> pd.DataFrame:
         raise FileNotFoundError(f"No option chain files found in {directory}")
     dataframes = [load_option_chain(file) for file in list_of_files]
     return pd.concat(dataframes, ignore_index=True)
+
+
+def audit_trading_calendar(
+    quote_dates: pd.Series, reference_dates: pd.DatetimeIndex
+) -> tuple[pd.DatetimeIndex, pd.DatetimeIndex]:
+    """
+    Compare the dates present in the data with a reference trading calendar.
+
+    The reference defines the audited period: dates outside it are reported as
+    extra, and gaps at its start or end are reported as missing.
+
+    Parameters
+    ----------
+    quote_dates : pd.Series
+        Quote date of every row; repeated dates are allowed.
+    reference_dates : pd.DatetimeIndex
+        Every trading day of the audited period, from an independent source.
+
+    Returns
+    -------
+    missing : pd.DatetimeIndex
+        Trading days with no rows in the data, in date order.
+    extra : pd.DatetimeIndex
+        Dates in the data that are not trading days, in date order.
+    """
+    observed = pd.DatetimeIndex(quote_dates.dt.normalize().unique())
+    reference = pd.DatetimeIndex(reference_dates).normalize().unique()
+    missing = pd.DatetimeIndex(reference.difference(observed), freq=None)
+    extra = pd.DatetimeIndex(observed.difference(reference), freq=None)
+    return missing, extra

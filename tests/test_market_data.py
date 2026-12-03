@@ -5,7 +5,11 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from volatility_lab.data.market_data import load_option_chain, load_option_dataset
+from volatility_lab.data.market_data import (
+    audit_trading_calendar,
+    load_option_chain,
+    load_option_dataset,
+)
 
 # Header and rows in the OptionsDX layout: bracketed upper-case names and a
 # space after each comma.
@@ -88,3 +92,40 @@ def test_dataset_raises_when_no_files_match(tmp_path: Path) -> None:
     (tmp_path / "notes.txt").write_text("not an option chain\n")
     with pytest.raises(FileNotFoundError):
         load_option_dataset(tmp_path)
+
+
+# audit_trading_calendar
+
+
+def test_calendar_finds_missing_and_extra_dates() -> None:
+    reference = pd.DatetimeIndex(["2017-01-03", "2017-01-04", "2017-01-05"])
+    quote_dates = pd.Series(
+        pd.to_datetime(["2017-01-05", "2017-01-03", "2017-01-03", "2017-01-07"])
+    )
+    missing, extra = audit_trading_calendar(quote_dates, reference)
+    pd.testing.assert_index_equal(missing, pd.DatetimeIndex(["2017-01-04"]))
+    pd.testing.assert_index_equal(extra, pd.DatetimeIndex(["2017-01-07"]))
+
+
+def test_calendar_is_empty_when_data_matches_reference() -> None:
+    reference = pd.DatetimeIndex(["2017-01-03", "2017-01-04"])
+    quote_dates = pd.Series(pd.to_datetime(["2017-01-04", "2017-01-03"]))
+    missing, extra = audit_trading_calendar(quote_dates, reference)
+    assert missing.empty
+    assert extra.empty
+
+
+def test_calendar_reports_gaps_at_period_edges() -> None:
+    reference = pd.bdate_range("2017-01-02", "2017-01-06")
+    quote_dates = pd.Series(pd.to_datetime(["2017-01-03", "2017-01-04"]))
+    missing, _ = audit_trading_calendar(quote_dates, reference)
+    expected = pd.DatetimeIndex(["2017-01-02", "2017-01-05", "2017-01-06"])
+    pd.testing.assert_index_equal(missing, expected, check_names=False)
+
+
+def test_calendar_ignores_time_of_day() -> None:
+    reference = pd.DatetimeIndex(["2017-01-03"])
+    quote_dates = pd.Series(pd.to_datetime(["2017-01-03 16:00"]))
+    missing, extra = audit_trading_calendar(quote_dates, reference)
+    assert missing.empty
+    assert extra.empty
