@@ -89,3 +89,12 @@ def audit_trading_calendar(
     missing = pd.DatetimeIndex(reference.difference(observed), freq=None)
     extra = pd.DatetimeIndex(observed.difference(reference), freq=None)
     return missing, extra
+
+
+def load_reference_closes(path: str | Path) -> pd.Series:
+    """Daily index closes indexed by date; NaN on days the exchange was closed."""
+    df = pd.read_csv(path, skipinitialspace=True)
+    df.columns = df.columns.str.strip()
+    df["observation_date"] = pd.to_datetime(df["observation_date"])
+    df["SP500"] = pd.to_numeric(df["SP500"], errors="coerce")
+    return df.set_index("observation_date")["SP500"].rename("reference_close")

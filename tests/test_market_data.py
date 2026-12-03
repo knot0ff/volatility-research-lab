@@ -9,6 +9,7 @@ from volatility_lab.data.market_data import (
     audit_trading_calendar,
     load_option_chain,
     load_option_dataset,
+    load_reference_closes,
 )
 
 # Header and rows in the OptionsDX layout: bracketed upper-case names and a
@@ -128,4 +129,52 @@ def test_calendar_ignores_time_of_day() -> None:
     quote_dates = pd.Series(pd.to_datetime(["2017-01-03 16:00"]))
     missing, extra = audit_trading_calendar(quote_dates, reference)
     assert missing.empty
+    assert extra.empty
+
+
+# load_reference_closes
+
+
+def write_closes(path: Path, rows: list[str]) -> Path:
+    path.write_text("\n".join(["observation_date,SP500", *rows]) + "\n")
+    return path
+
+
+def test_closes_are_indexed_by_date(tmp_path: Path) -> None:
+    file = write_closes(
+        tmp_path / "closes.csv", ["2017-01-03,2257.83", "2017-01-04,2270.75"]
+    )
+    closes = load_reference_closes(file)
+    assert isinstance(closes, pd.Series)
+    assert closes.name == "reference_close"
+    assert pd.api.types.is_datetime64_any_dtype(closes.index)
+    assert pd.api.types.is_float_dtype(closes)
+    assert closes.loc["2017-01-03"] == 2257.83
+    assert closes.loc["2017-01-04"] == 2270.75
+
+
+@pytest.mark.parametrize("empty", ["", "."], ids=["blank", "dot"])
+def test_closes_mark_closed_days_as_missing(tmp_path: Path, empty: str) -> None:
+    file = write_closes(
+        tmp_path / "closes.csv",
+        ["2017-01-13,2274.64", f"2017-01-16,{empty}", "2017-01-17,2267.89"],
+    )
+    closes = load_reference_closes(file)
+    assert len(closes) == 3
+    assert pd.isna(closes.loc["2017-01-16"])
+    assert closes.notna().sum() == 2
+
+
+def test_closes_give_trading_days_for_calendar_audit(tmp_path: Path) -> None:
+    file = write_closes(
+        tmp_path / "closes.csv",
+        ["2017-01-13,2274.64", "2017-01-16,", "2017-01-17,2267.89"],
+    )
+    closes = load_reference_closes(file)
+    trading_days = closes.dropna().index
+    quote_dates = pd.Series(pd.to_datetime(["2017-01-13", "2017-01-13"]))
+    missing, extra = audit_trading_calendar(quote_dates, trading_days)
+    pd.testing.assert_index_equal(
+        missing, pd.DatetimeIndex(["2017-01-17"]), check_names=False
+    )
     assert extra.empty
