@@ -150,7 +150,7 @@ def plot_parity_fit(example: pd.DataFrame) -> None:
         f"F = {forward:.2f}, D = {discount:.5f}"
     )
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "005_parity_fit_example.png", dpi=300)
+    fig.savefig(FIGURES_DIR / "004_parity_fit_example.png", dpi=300)
     plt.close(fig)
 
 
@@ -168,7 +168,7 @@ def plot_rate_term_structure(curve: pd.DataFrame) -> None:
     ax.legend(title="Quote date")
     ax.grid(alpha=0.2, which="both")
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "005_rate_term_structure.png", dpi=300)
+    fig.savefig(FIGURES_DIR / "004_rate_term_structure.png", dpi=300)
     plt.close(fig)
 
 
@@ -199,7 +199,7 @@ def plot_short_rate(short_rate: pd.DataFrame, fed_range: pd.DataFrame) -> None:
     ax.legend()
     ax.grid(alpha=0.2)
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "005_short_rate.png", dpi=300)
+    fig.savefig(FIGURES_DIR / "004_short_rate.png", dpi=300)
     plt.close(fig)
 
 
@@ -215,7 +215,7 @@ def main() -> None:
     fed_range = load_fed_target_range(FED_LOWER_FILE, FED_UPPER_FILE)
 
     curve = parity_curve(quotes)
-    curve.to_csv(TABLES_DIR / "005_parity_forwards.csv", index=False)
+    curve.to_csv(TABLES_DIR / "004_parity_forwards.csv", index=False)
     short_rate = short_rate_series(curve, SHORT_RATE_DTE)
 
     plot_parity_fit(select_slice(quotes, EXAMPLE_DATE, EXAMPLE_DTE))
@@ -223,7 +223,7 @@ def main() -> None:
     plot_short_rate(short_rate, fed_range)
 
     checks = plausibility_table(curve, fed_range)
-    checks.to_csv(TABLES_DIR / "005_plausibility_checks.csv", index=False)
+    checks.to_csv(TABLES_DIR / "004_plausibility_checks.csv", index=False)
 
     fitted = curve.dropna(subset=["discount"])
     usable = fitted[fitted["dte"] >= MIN_DTE_FOR_RATES]

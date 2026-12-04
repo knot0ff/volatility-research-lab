@@ -17,7 +17,7 @@ A quick audit of the raw files (missing, crossed and zero quotes, duplicate
 keys, dte range):
 
 ```bash
-python experiments/002_market_data_audit.py
+python experiments/001_market_data_audit.py
 ```
 
 ## FRED series

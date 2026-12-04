@@ -11,7 +11,7 @@ to model. Data: OptionsDX end-of-day chains, 2017 as the pilot year.
 
 ## 2026-12-02 - Bid-ask spreads
 
-Experiment 003. Out of 2,047,210 option quotes, 1,850,943 pass the filters.
+Experiment 002. Out of 2,047,210 option quotes, 1,850,943 pass the filters.
 Median spread is 5.30 points (2.3% of mid) for calls and 0.49 points (7.8%)
 for puts. Relative spreads grow away from the money.
 
@@ -21,14 +21,14 @@ measured against spot, not the forward. Revisit once forwards are available.
 
 ## 2026-12-03 - Calendar and spot check
 
-Experiment 004. Compared quote dates with FRED S&P 500 closes. One trading
+Experiment 003. Compared quote dates with FRED S&P 500 closes. One trading
 day, 2017-09-27, has no quotes. The vendor's `underlying_last` differs from
 the official close by -0.11 +/- 1.23 bp, so the quotes are a near-close
 snapshot and the spot can be taken as the 16:00 close.
 
 ## 2026-12-04 - Forwards and discount factors
 
-Experiment 005. Fitted C - P = D (F - K) across strikes for every date and
+Experiment 004. Fitted C - P = D (F - K) across strikes for every date and
 expiry, weighting strikes by their bid-ask spreads.
 
 - Beyond 30 days the implied rate is about 1.5-1.6%, above the Fed target
@@ -55,7 +55,7 @@ volatility cannot be recovered. Another reason to stay with OTM quotes.
 
 ## 2026-12-04 - Smiles and the ATM skew
 
-Experiment 006, four dates (first trading day of March, June, September and
+Experiment 005, four dates (first trading day of March, June, September and
 December).
 
 - 2017-06-01: skew at every maturity; the bottom of the smile sits slightly

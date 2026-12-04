@@ -98,7 +98,7 @@ def plot_smiles(day: pd.DataFrame) -> None:
         ax.legend()
     fig.suptitle(f"SPX Implied Volatility Smiles, {MAIN_DATE}")
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "006_smiles.png", dpi=300)
+    fig.savefig(FIGURES_DIR / "005_smiles.png", dpi=300)
     plt.close(fig)
 
 
@@ -114,7 +114,7 @@ def plot_term_structure(terms: pd.DataFrame) -> None:
     ax.legend()
     ax.grid(alpha=0.2, which="both")
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "006_term_structure.png", dpi=300)
+    fig.savefig(FIGURES_DIR / "005_term_structure.png", dpi=300)
     plt.close(fig)
 
 
@@ -141,7 +141,7 @@ def plot_skew_decay(summary: pd.DataFrame, exponents: pd.DataFrame) -> None:
     ax.legend()
     ax.grid(alpha=0.2, which="both")
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "006_skew_decay.png", dpi=300)
+    fig.savefig(FIGURES_DIR / "005_skew_decay.png", dpi=300)
     plt.close(fig)
 
 
@@ -152,13 +152,13 @@ def main() -> None:
 
     surface = build_surfaces()
     summary = smile_summary(surface)
-    summary.to_csv(TABLES_DIR / "006_smile_summary.csv", index=False)
+    summary.to_csv(TABLES_DIR / "005_smile_summary.csv", index=False)
     exponents = exponent_table(summary)
-    exponents.to_csv(TABLES_DIR / "006_skew_exponents.csv", index=False)
+    exponents.to_csv(TABLES_DIR / "005_skew_exponents.csv", index=False)
 
     day = surface[surface["quote_date"] == MAIN_DATE]
     terms = term_structure(day)
-    terms.to_csv(TABLES_DIR / "006_term_structure.csv", index=False)
+    terms.to_csv(TABLES_DIR / "005_term_structure.csv", index=False)
 
     plot_smiles(day)
     plot_term_structure(terms)

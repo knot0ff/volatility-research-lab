@@ -123,7 +123,7 @@ def plot_spot_difference(comparison: pd.DataFrame, missing: pd.DatetimeIndex) ->
 
     fig.suptitle("SPX Vendor Spot Against the S&P 500 Close (2017)")
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "004_spot_difference.png", dpi=300)
+    fig.savefig(FIGURES_DIR / "003_spot_difference.png", dpi=300)
     plt.close(fig)
 
 
@@ -143,13 +143,13 @@ def main() -> None:
     # Trading calendar
     missing, extra = audit_trading_calendar(quotes["quote_date"], trading_days)
     calendar = calendar_table(missing, extra)
-    calendar.to_csv(TABLES_DIR / "004_calendar_audit.csv", index=False)
+    calendar.to_csv(TABLES_DIR / "003_calendar_audit.csv", index=False)
 
     # Vendor spot against the reference close
     comparison = compare_spot_with_reference(quotes, closes)
-    comparison.to_csv(TABLES_DIR / "004_spot_vs_reference.csv")
+    comparison.to_csv(TABLES_DIR / "003_spot_vs_reference.csv")
     summary = summarize_spot_difference(comparison)
-    summary.to_csv(TABLES_DIR / "004_spot_summary.csv")
+    summary.to_csv(TABLES_DIR / "003_spot_summary.csv")
 
     plot_spot_difference(comparison, missing)
 

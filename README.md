@@ -29,6 +29,8 @@ bid-ask spreads (8,654 slices). The implied rate is around 1.5-1.6% beyond
 option-implied rates over T-bills. Below 30 days the fit is too noisy to use
 for rates: 19% of such slices give D > 1.
 
+![Short parity-implied rate against the Fed target range](results/figures/004_short_rate.png)
+
 **Which quotes to use.** Parity residuals stay within the bid-ask spread, but
 in-the-money quotes have wide spreads and almost no time value. Only
 out-of-the-money options are used for implied volatility: puts below F and
@@ -41,11 +43,17 @@ one has an implied volatility.
 **Smiles.** On 2017-06-01 every maturity shows the usual index skew: far
 out-of-the-money puts trade at 20-37% volatility, the ATM at 6.6% for 8 days
 rising to 16.8% for 2.5 years. Total variance increases with maturity at every
-k, so there is no calendar arbitrage on that date. The ATM skew falls with
-maturity roughly as a power of it: |skew| ~ T^(-alpha) with alpha between
-0.36 and 0.51 beyond 30 days on four dates of 2017. Below about a month the
-skew flattens out, and on 2017-03-01 it even rises with maturity up to two
-months, so a single power law does not fit the whole range.
+k, so there is no calendar arbitrage on that date.
+
+![Smiles and total variance on 2017-06-01](results/figures/005_smiles.png)
+
+**ATM skew.** The skew falls with maturity roughly as a power of it:
+|skew| ~ T^(-alpha) with alpha between 0.36 and 0.51 beyond 30 days on four
+dates of 2017. Below about a month the skew flattens out, and on 2017-03-01 it
+even rises with maturity up to two months, so a single power law does not fit
+the whole range.
+
+![Decay of the ATM skew on four dates of 2017](results/figures/005_skew_decay.png)
 
 ## Next steps
 
@@ -97,11 +105,11 @@ Experiments are run from the repository root and write to `results/`:
 
 | Script | What it does |
 |---|---|
-| `002_market_data_audit.py` | counts missing, crossed and zero quotes in the raw files |
-| `003_quote_uncertainty.py` | bid-ask spreads by option type, moneyness and maturity |
-| `004_data_revision.py` | trading calendar and vendor spot against FRED |
-| `005_forward_discount_analysis.py` | parity forwards, discount factors and implied rates |
-| `006_volatility_smiles.py` | smiles, term structure and ATM skew decay |
+| `001_market_data_audit.py` | counts missing, crossed and zero quotes in the raw files |
+| `002_quote_uncertainty.py` | bid-ask spreads by option type, moneyness and maturity |
+| `003_data_revision.py` | trading calendar and vendor spot against FRED |
+| `004_forward_discount_analysis.py` | parity forwards, discount factors and implied rates |
+| `005_volatility_smiles.py` | smiles, term structure and ATM skew decay |
 
 ## References
 

@@ -150,7 +150,7 @@ def plot_spread_distributions(df: pd.DataFrame) -> None:
     axes[0].legend()
     axes[1].legend()
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "003_spread_distributions.png", dpi=300)
+    fig.savefig(FIGURES_DIR / "002_spread_distributions.png", dpi=300)
     plt.close(fig)
 
 
@@ -187,7 +187,7 @@ def plot_spread_profile(stats: pd.DataFrame, by: str) -> None:
     plt.legend()
     plt.grid(alpha=0.2)
     plt.tight_layout()
-    plt.savefig(FIGURES_DIR / f"003_spread_by_{by}.png", dpi=300)
+    plt.savefig(FIGURES_DIR / f"002_spread_by_{by}.png", dpi=300)
     plt.close()
 
 
@@ -232,7 +232,7 @@ def plot_spread_surface(stats: pd.DataFrame) -> None:
         "SPX Relative Bid-Ask spread by Moneyness and Maturity - 2017", fontsize=15
     )
     fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "003_spread_surface.png", dpi=300, bbox_inches="tight")
+    fig.savefig(FIGURES_DIR / "002_spread_surface.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -247,7 +247,7 @@ def main() -> None:
     df = load_option_dataset("data/raw/spx_options")
 
     clean_quote, filter_report = build_quote_sample(df)
-    filter_report.to_csv(TABLES_DIR / "003_filter_report.csv", index=False)
+    filter_report.to_csv(TABLES_DIR / "002_filter_report.csv", index=False)
     raw_count = filter_report["removed"].sum() + len(clean_quote)
     feature_columns = [
         "mid_price",
@@ -258,15 +258,15 @@ def main() -> None:
     descriptive_stats = clean_quote.groupby("option_type")[feature_columns].describe(
         percentiles=[0.25, 0.5, 0.75, 0.9, 0.95, 0.99]
     )
-    descriptive_stats.to_csv(TABLES_DIR / "003_descriptive_statistics.csv")
+    descriptive_stats.to_csv(TABLES_DIR / "002_descriptive_statistics.csv")
     moneyness_stats = analyze_spread_by_moneyness(clean_quote)
-    moneyness_stats.to_csv(TABLES_DIR / "003_moneyness_statistics.csv", index=False)
+    moneyness_stats.to_csv(TABLES_DIR / "002_moneyness_statistics.csv", index=False)
     coverage_moneyness = moneyness_stats["observations"].sum() / len(clean_quote) * 100
     maturity_stats = analyze_spread_by_maturity(clean_quote)
-    maturity_stats.to_csv(TABLES_DIR / "003_maturity_statistics.csv", index=False)
+    maturity_stats.to_csv(TABLES_DIR / "002_maturity_statistics.csv", index=False)
     coverage_maturity = maturity_stats["observations"].sum() / len(clean_quote) * 100
     surface_stats = analyze_spread_surface(clean_quote)
-    surface_stats.to_csv(TABLES_DIR / "003_surface_statistics.csv", index=False)
+    surface_stats.to_csv(TABLES_DIR / "002_surface_statistics.csv", index=False)
     coverage_surface = surface_stats["observations"].sum() / len(clean_quote) * 100
     # Statistics
     print("\nSample characteristics")
