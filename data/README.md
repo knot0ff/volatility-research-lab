@@ -1,45 +1,38 @@
-# SPX options pilot
+# Data
 
-The research configuration names OptionsDX as the source, SPX end-of-day options
-as the instrument, and 2017 as the pilot year. Record the exact provider dataset
-and file inventory with each empirical result. Consult the provider's access and
-redistribution terms before sharing raw files or derived summaries. The
-repository's MIT license covers the project code.
+Nothing in `data/raw/` or `data/external/` is committed. Check the OptionsDX
+terms before sharing raw files or anything derived from them.
 
-## Files and audit
+## SPX options (OptionsDX)
 
-Place the extracted monthly files in `data/raw/spx_options/`. The current loader
-expects comma-separated text files matching `spx_eod*.txt`. The loader reads
-every matching file in that directory, so include only the months intended for
-the run. Raw data are excluded from Git.
+Monthly end-of-day files for 2017, extracted into `data/raw/spx_options/`.
+The loader reads every `spx_eod*.txt` file in that folder, so keep only the
+months you want to use.
 
-The loader normalizes header case, surrounding whitespace, and square brackets.
-The audit uses the following normalized fields:
+Each row holds the call and put quotes of one strike and expiry. Columns
+used: `quote_date`, `expire_date`, `dte`, `strike`, `underlying_last`,
+`c_bid`, `c_ask`, `p_bid`, `p_ask`, `quote_unixtime`, `expire_unix`.
 
-| Purpose | Fields |
-|---|---|
-| Date coverage | `quote_date`, `expire_date` |
-| Duplicate-key check | `quote_unixtime`, `expire_unix`, `strike` |
-| Call and put quotes | `c_bid`, `c_ask`, `p_bid`, `p_ask` |
-| Vendor-reported time to expiry | `dte` |
-
-After installing the project as described in the [main README](../README.md),
-run from the repository root:
+A quick audit of the raw files (missing, crossed and zero quotes, duplicate
+keys, dte range):
 
 ```bash
 python experiments/002_market_data_audit.py
 ```
 
-The audit prints counts to the terminal. The quote categories overlap: a
-positive locked quote counts both as locked and as positive ordered. The
-duplicate-key count reports rows beyond the first occurrence of each
-timestamp–expiry–strike key. The current loader concatenates monthly tables
-without validating the full schema of each file, so an absent column in one
-file may appear as missing values after concatenation.
+## FRED series
 
-## Before calibration
+Download as CSV from fred.stlouisfed.org for 2017 and save in
+`data/external/`:
 
-Confirm the vendor's definition of DTE, timestamp conventions, and settlement
-times before assigning model maturities, especially for rows with `DTE=0`.
-Document the input inventory, date coverage, and any quote exclusions with the
-pilot results.
+| File | Series | Used for |
+|---|---|---|
+| `sp500_close_fred.csv` | SP500 | trading calendar and spot check |
+| `fed_target_L_fred.csv` | DFEDTARL | lower bound of the Fed target range |
+| `fed_target_U_fred.csv` | DFEDTARU | upper bound of the Fed target range |
+
+## Open questions
+
+- AM vs PM settlement of third-Friday expiries: `dte` may be off by a few
+  hours for AM-settled contracts.
+- Whether `dte` counts calendar days to the expiry date or to settlement.

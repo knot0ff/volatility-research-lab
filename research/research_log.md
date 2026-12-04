@@ -1,104 +1,55 @@
-# Research Log
+# Research log
 
-## 2026-12-01 — Research Scope and Market Selection
+## 2026-12-01 - Scope
 
-### Research direction
+Settled on parameter identifiability and calibration stability of stochastic
+volatility models as the topic. Heston is the main model, SVI the benchmark
+surface, rough Bergomi an optional extension.
 
-Identifiability, robust calibration, and hedging risk in classical and rough stochastic volatility models.
+Chose SPX over SPY: SPX options are European, so there is no early exercise
+to model. Data: OptionsDX end-of-day chains, 2017 as the pilot year.
 
-### Research decisions
+## 2026-12-02 - Bid-ask spreads
 
-- Formulate stochastic volatility calibration as a nonlinear inverse problem.
-- Investigate weak parameter identifiability and the propagation of market quote uncertainty.
-- Evaluate sensitivity-aware regularization against conventional calibration methods.
-- Use Black–Scholes and SVI/SSVI as benchmarks.
-- Use Heston as the primary stochastic volatility model, with Bergomi and Rough Bergomi as subsequent extensions.
-- Select SPX European-style options as the intended primary market.
+Experiment 003. Out of 2,047,210 option quotes, 1,850,943 pass the filters.
+Median spread is 5.30 points (2.3% of mid) for calls and 0.49 points (7.8%)
+for puts. Relative spreads grow away from the money.
 
-### Rationale
+The call-put difference should not be read as a difference between calls and
+puts: the comparison mixes ITM and OTM options, and moneyness here is
+measured against spot, not the forward. Revisit once forwards are available.
 
-European-style options eliminate the early-exercise complication associated with American-style SPY options.
+## 2026-12-03 - Calendar and spot check
 
-SPX option prices provide cross-sectional information across strikes and maturities, making them suitable for investigating calibration stability and parameter identifiability.
+Experiment 004. Compared quote dates with FRED S&P 500 closes. One trading
+day, 2017-09-27, has no quotes. The vendor's `underlying_last` differs from
+the official close by -0.11 +/- 1.23 bp, so the quotes are a near-close
+snapshot and the spot can be taken as the 16:00 close.
 
-### Preliminary data source
+## 2026-12-04 - Forwards and discount factors
 
-- Provider: OptionsDX
-- Instrument: SPX
-- Frequency: End of day
-- Pilot period: 2017
+Experiment 005. Fitted C - P = D (F - K) across strikes for every date and
+expiry, weighting strikes by their bid-ask spreads.
 
-### Open issues
+- Beyond 30 days the implied rate is about 1.5-1.6%, above the Fed target
+  range. Option-implied rates are known to sit above T-bill rates, so this
+  is not a bug.
+- Below 30 days the rate is useless: an error of 0.001 in D becomes over 1 pp
+  in the rate. 19% of 7-30 day slices give D > 1. F is still fine there.
 
-- Dataset availability, licensing, completeness, and quality.
-- Quote timestamps and expiration conventions.
-- Forward prices and discount factor estimation.
-- Static arbitrage violations.
-- Availability of suitable instruments for historical hedging experiments.
+Looked at the residuals of one fit (2017-06-01, 30-day expiry) in a notebook.
+They stay within the bid-ask spread; ITM quotes are the noisy ones. Decision:
+use only OTM options from here on.
 
-### Next milestone
+## 2026-12-04 - Black-76 and implied volatility
 
-Acquire and audit historical SPX option chains before specifying preprocessing rules or calibration objectives.
+Wrote Black-76 pricing and implied volatility inversion (Brent's method on
+[1e-6, 5]). All 814,224 OTM quotes of 2017 (dte >= 7) are within the
+no-arbitrage bounds. First smile, 2017-06-01, 30 days: ATM volatility 7.5%,
+ranging from 6% to 44% on the far OTM puts.
 
-## 2026-12-02 — Empirical Analysis of Market Quote Uncertainty
+A side observation from the tests: for a deep ITM option at low volatility
+the time value falls below floating-point precision and the implied
+volatility cannot be recovered. Another reason to stay with OTM quotes.
 
-### Objective
-
-Investigate the empirical structure of SPX bid-ask spreads and their dependence on option type, spot log-moneyness, and time to expiration.
-
-### Dataset
-
-Historical SPX end-of-day option chains for 2017, provided by OptionsDX.
-
-| Characteristic | Value |
-|---|---:|
-| Trading dates | 250 |
-| Raw option-chain rows | 1,023,605 |
-| Raw option observations | 2,047,210 |
-| Filtered observations | 1,850,943 |
-| Sample retention | 90.41% |
-| Unique strikes | 359 |
-
-### Methodology
-
-- Wide-to-long option chain transformation.
-- Filtering based on finite numerical values, positive underlying prices, strikes, maturities, and strictly positive ordered bid-ask quotes.
-- Computation of mid-prices, absolute and relative bid-ask spreads, and spot log-moneyness.
-- Uniform log-moneyness discretization.
-- Approximately geometric maturity discretization.
-- Conditional median and quantile estimation.
-- Joint moneyness–maturity analysis.
-
-### Empirical Findings
-
-- Median absolute bid-ask spreads are 5.30 index points for calls and 0.49 for puts.
-- Median relative spreads are 2.33% for calls and 7.77% for puts.
-- Relative spreads generally increase towards out-of-the-money regions.
-- The observed maturity dependence is non-monotonic.
-- Call and put spread surfaces exhibit asymmetric empirical structures.
-- Joint analysis produces 730 non-empty groups and covers 82.19% of the filtered sample.
-
-These findings motivate further investigation of heterogeneous calibration weights and parameter sensitivity to market quote uncertainty.
-
-### Implementation
-
-- Introduced the reusable `option_quotes.py` data processing module.
-- Implemented experiment `003_quote_uncertainty.py`.
-- Centralized experiment parameters.
-- Separated data preparation, empirical analysis, and visualization.
-- Generated four scientific figures and four aggregated CSV tables.
-- Confirmed preservation of key numerical results after refactoring.
-
-### Limitations
-
-- Single-year preliminary sample.
-- End-of-day observations only.
-- Potential selection bias caused by positive-bid filtering.
-- Spot rather than forward log-moneyness.
-- Dependence between observations across contracts and trading dates.
-- No established probabilistic interpretation of the bid-ask interval.
-- No causal interpretation of the observed call-put asymmetry.
-
-### Next Research Stage
-
-Black–Scholes pricing, numerical implied volatility inversion, and volatility surface construction.
+Next: smiles and ATM term structure across the year, then SVI.
