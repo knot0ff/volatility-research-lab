@@ -8,6 +8,7 @@ import pytest
 from volatility_lab.data.market_data import (
     audit_trading_calendar,
     compare_spot_with_reference,
+    load_fed_target_range,
     load_option_chain,
     load_option_dataset,
     load_reference_closes,
@@ -256,3 +257,50 @@ def test_spot_comparison_allows_differences_within_tolerance() -> None:
     closes = make_closes({"2017-01-03": 2257.83})
     result = compare_spot_with_reference(quotes, closes)
     assert len(result) == 1
+
+
+# load_fed_target_range
+
+
+def write_fred(path: Path, series: str, rows: list[str]) -> Path:
+    path.write_text("\n".join([f"observation_date,{series}", *rows]) + "\n")
+    return path
+
+
+def test_fed_range_has_lower_and_upper_by_date(tmp_path: Path) -> None:
+    lower = write_fred(
+        tmp_path / "lower.csv", "DFEDTARL", ["2017-03-15,0.50", "2017-03-16,0.75"]
+    )
+    upper = write_fred(
+        tmp_path / "upper.csv", "DFEDTARU", ["2017-03-15,0.75", "2017-03-16,1.00"]
+    )
+    target = load_fed_target_range(lower, upper)
+    assert list(target.columns) == ["lower", "upper"]
+    assert pd.api.types.is_datetime64_any_dtype(target.index)
+    assert target.loc["2017-03-15"].tolist() == [0.50, 0.75]
+    assert target.loc["2017-03-16"].tolist() == [0.75, 1.00]
+
+
+def test_fed_range_reads_value_column_whatever_its_name(tmp_path: Path) -> None:
+    lower = write_fred(tmp_path / "lower.csv", "ANY_NAME", ["2017-01-03,0.50"])
+    upper = write_fred(tmp_path / "upper.csv", "OTHER", ["2017-01-03,0.75"])
+    target = load_fed_target_range(lower, upper)
+    assert target.loc["2017-01-03"].tolist() == [0.50, 0.75]
+
+
+def test_fed_range_marks_dates_missing_from_one_file(tmp_path: Path) -> None:
+    lower = write_fred(
+        tmp_path / "lower.csv", "DFEDTARL", ["2017-01-03,0.50", "2017-01-04,."]
+    )
+    upper = write_fred(tmp_path / "upper.csv", "DFEDTARU", ["2017-01-03,0.75"])
+    target = load_fed_target_range(lower, upper)
+    assert len(target) == 2
+    assert pd.isna(target.loc["2017-01-04", "lower"])
+    assert pd.isna(target.loc["2017-01-04", "upper"])
+
+
+def test_fed_range_rejects_swapped_files(tmp_path: Path) -> None:
+    lower = write_fred(tmp_path / "lower.csv", "DFEDTARL", ["2017-01-03,0.50"])
+    upper = write_fred(tmp_path / "upper.csv", "DFEDTARU", ["2017-01-03,0.75"])
+    with pytest.raises(ValueError, match="2017-01-03"):
+        load_fed_target_range(upper, lower)

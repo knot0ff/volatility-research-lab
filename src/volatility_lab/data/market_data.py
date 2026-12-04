@@ -100,6 +100,43 @@ def load_reference_closes(path: str | Path) -> pd.Series:
     return df.set_index("observation_date")["SP500"].rename("reference_close")
 
 
+def load_fed_target_range(
+    lower_path: str | Path, upper_path: str | Path
+) -> pd.DataFrame:
+    """
+    Load the lower and upper bounds of the Fed funds target range from FRED.
+
+    Parameters
+    ----------
+    lower_path, upper_path : str or Path
+        FRED CSV files of the series DFEDTARL and DFEDTARU: an
+        `observation_date` column and one value column, in percent.
+
+    Returns
+    -------
+    pd.DataFrame
+        Columns `lower` and `upper`, in percent, indexed by date. Dates present
+        in only one file get NaN in the other column.
+
+    Raises
+    ------
+    ValueError
+        If the lower bound exceeds the upper bound on any date.
+    """
+    bounds = {}
+    for name, path in {"lower": lower_path, "upper": upper_path}.items():
+        df = pd.read_csv(path, skipinitialspace=True)
+        df.columns = df.columns.str.strip()
+        df["observation_date"] = pd.to_datetime(df["observation_date"])
+        values = df.set_index("observation_date").iloc[:, 0]
+        bounds[name] = pd.to_numeric(values, errors="coerce")
+    target = pd.DataFrame(bounds)
+    inverted = target[target["lower"] > target["upper"]]
+    if not inverted.empty:
+        raise ValueError(f"Lower bound above upper bound on: {inverted.index.tolist()}")
+    return target
+
+
 def compare_spot_with_reference(
     quotes: pd.DataFrame, closes: pd.Series, tolerance: float = 1e-8
 ) -> pd.DataFrame:

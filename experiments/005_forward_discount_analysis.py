@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from volatility_lab.data.market_data import load_option_dataset
+from volatility_lab.data.market_data import load_fed_target_range, load_option_dataset
 from volatility_lab.data.option_quotes import build_quote_sample
 from volatility_lab.pricing.parity_forwards import implied_forward_and_discount
 
@@ -33,17 +33,9 @@ TERM_STRUCTURE_DATES = ["2017-03-01", "2017-06-01", "2017-09-01", "2017-12-01"]
 # Target dte for the short-rate time series.
 SHORT_RATE_DTE = 30
 
-# Federal funds target range in 2017 (lower, upper, in percent), effective from
-# the day after each FOMC decision.
-FED_TARGET_RANGE = pd.DataFrame(
-    {
-        "start": pd.to_datetime(
-            ["2017-01-01", "2017-03-16", "2017-06-15", "2017-12-14"]
-        ),
-        "lower": [0.50, 0.75, 1.00, 1.25],
-        "upper": [0.75, 1.00, 1.25, 1.50],
-    }
-)
+# Fed funds target range bounds from FRED (series DFEDTARL and DFEDTARU).
+FED_LOWER_FILE = Path("data/external/fed_target_L_fred.csv")
+FED_UPPER_FILE = Path("data/external/fed_target_U_fred.csv")
 
 # Maturity buckets, in days, for the plausibility checks.
 MATURITY_BUCKETS = [MIN_DTE_FOR_RATES, 30, 100, np.inf]
@@ -129,15 +121,13 @@ def short_rate_series(curve: pd.DataFrame, dte: float) -> pd.DataFrame:
     return valid.loc[closest].set_index("quote_date")
 
 
-def fed_target_midpoint(dates: pd.Series) -> pd.Series:
+def fed_target_midpoint(dates: pd.Series, fed_range: pd.DataFrame) -> pd.Series:
     """Midpoint of the Fed funds target range on each date, as a fraction."""
-    midpoint = (FED_TARGET_RANGE["lower"] + FED_TARGET_RANGE["upper"]) / 200
-    steps = pd.Series(midpoint.to_numpy(), index=FED_TARGET_RANGE["start"])
-    positions = steps.index.searchsorted(dates, side="right") - 1
-    return pd.Series(steps.to_numpy()[positions], index=dates.index)
+    midpoint = (fed_range["lower"] + fed_range["upper"]) / 200
+    return pd.Series(midpoint.reindex(dates).to_numpy(), index=dates.index)
 
 
-def plausibility_table(curve: pd.DataFrame) -> pd.DataFrame:
+def plausibility_table(curve: pd.DataFrame, fed_range: pd.DataFrame) -> pd.DataFrame:
     """
     Check the parity fits against economic bounds, by maturity bucket.
 
@@ -145,6 +135,8 @@ def plausibility_table(curve: pd.DataFrame) -> pd.DataFrame:
     ----------
     curve : pd.DataFrame
         Output of `estimate_parity_curve`.
+    fed_range : pd.DataFrame
+        Fed funds target range, as returned by `load_fed_target_range`.
 
     Returns
     -------
@@ -154,7 +146,7 @@ def plausibility_table(curve: pd.DataFrame) -> pd.DataFrame:
         `failed`, and `share_failed`. A slice without a fit fails every check.
     """
     usable = curve[curve["dte"] >= MIN_DTE_FOR_RATES].copy()
-    usable["fed_mid"] = fed_target_midpoint(usable["quote_date"])
+    usable["fed_mid"] = fed_target_midpoint(usable["quote_date"], fed_range)
     usable["maturity"] = pd.cut(
         usable["dte"], bins=MATURITY_BUCKETS, labels=MATURITY_LABELS, right=False
     )
@@ -238,19 +230,18 @@ def plot_rate_term_structure(curve: pd.DataFrame) -> None:
     plt.close(fig)
 
 
-def plot_short_rate(short_rate: pd.DataFrame) -> None:
+def plot_short_rate(short_rate: pd.DataFrame, fed_range: pd.DataFrame) -> None:
     """Plot the short implied rate over 2017 against the Fed target range."""
     fig, ax = plt.subplots(figsize=(12, 6))
-    ends = list(FED_TARGET_RANGE["start"].iloc[1:]) + [pd.Timestamp("2018-01-01")]
-    for (_, row), end in zip(FED_TARGET_RANGE.iterrows(), ends):
-        ax.fill_between(
-            [row["start"], end],
-            row["lower"],
-            row["upper"],
-            color="tab:orange",
-            alpha=0.2,
-            label="Fed funds target range" if row["start"].month == 1 else None,
-        )
+    ax.fill_between(
+        fed_range.index,
+        fed_range["lower"],
+        fed_range["upper"],
+        step="post",
+        color="tab:orange",
+        alpha=0.2,
+        label="Fed funds target range (FRED)",
+    )
     ax.plot(
         short_rate.index,
         short_rate["rate"] * 100,
@@ -280,6 +271,7 @@ def main() -> None:
 
     chains = load_option_dataset(OPTIONS_DIR)
     quotes, _ = build_quote_sample(chains)
+    fed_range = load_fed_target_range(FED_LOWER_FILE, FED_UPPER_FILE)
 
     curve = estimate_parity_curve(quotes)
     curve.to_csv(TABLES_DIR / "005_parity_forwards.csv", index=False)
@@ -287,9 +279,9 @@ def main() -> None:
 
     plot_parity_fit(select_slice(quotes, EXAMPLE_DATE, EXAMPLE_DTE))
     plot_rate_term_structure(curve)
-    plot_short_rate(short_rate)
+    plot_short_rate(short_rate, fed_range)
 
-    checks = plausibility_table(curve)
+    checks = plausibility_table(curve, fed_range)
     checks.to_csv(TABLES_DIR / "005_plausibility_checks.csv", index=False)
 
     fitted = curve.dropna(subset=["discount"])
