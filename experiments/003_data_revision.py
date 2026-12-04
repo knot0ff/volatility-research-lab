@@ -29,22 +29,7 @@ SPOT_THRESHOLD_BPS = 1.0
 
 
 def calendar_table(missing: pd.DatetimeIndex, extra: pd.DatetimeIndex) -> pd.DataFrame:
-    """
-    Combine the calendar audit results into one table.
-
-    Parameters
-    ----------
-    missing : pd.DatetimeIndex
-        Trading days with no quotes.
-    extra : pd.DatetimeIndex
-        Quote dates that are not trading days.
-
-    Returns
-    -------
-    pd.DataFrame
-        One row per mismatched date, sorted by date, with columns `date` and
-        `status` ("missing" or "extra"). Empty if the dates match.
-    """
+    """Missing and extra quote dates in one table, sorted by date."""
     df_missing = pd.DataFrame({"date": missing, "status": "missing"})
     df_extra = pd.DataFrame({"date": extra, "status": "extra"})
     return (
@@ -55,22 +40,7 @@ def calendar_table(missing: pd.DatetimeIndex, extra: pd.DatetimeIndex) -> pd.Dat
 
 
 def summarize_spot_difference(comparison: pd.DataFrame) -> pd.DataFrame:
-    """
-    Summarize the vendor-minus-reference spot difference.
-
-    Parameters
-    ----------
-    comparison : pd.DataFrame
-        Output of `compare_spot_with_reference`.
-
-    Returns
-    -------
-    pd.DataFrame
-        Rows `diff_points` and `diff_bps`; columns `mean`, `std`, `min`,
-        `median`, `max`, `days` (dates with a reference close), and
-        `share_above_1bp`, the share of those dates with an absolute difference
-        above `SPOT_THRESHOLD_BPS` (filled for `diff_bps` only).
-    """
+    """Mean, spread and extremes of the vendor-minus-FRED spot difference, in points and bp."""
     stats = (
         comparison[["diff_points", "diff_bps"]]
         .agg(["mean", "std", "min", "median", "max", "count"])

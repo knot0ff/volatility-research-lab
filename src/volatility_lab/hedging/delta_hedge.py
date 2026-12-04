@@ -1,14 +1,9 @@
 """
-Daily delta hedging of a short call on observed index closes.
+Daily delta hedge of a short call on real index closes.
 
-Adapted from the hedging-error study of the course project with N. Novikov,
-where a Black-Scholes call was hedged on simulated paths. Here the option is
-priced and hedged with Black-76 on the forward, along the real S&P 500 path.
-
-The hedge instrument is the forward itself (in practice the ES future), so
-the hedge ratio is the Black-76 delta D N(d1). The forward on each day is
-taken from the spot with the carry of the sale date:
-F_i = S_i (F_0 / S_0)^(tau_i / T), which equals the spot at expiry.
+Based on the hedging-error code from our course project with N. Novikov,
+rewritten for Black-76: the hedge is held in forwards, and the forward on each
+day is the spot times the carry of the sale date.
 """
 
 import numpy as np
@@ -28,17 +23,11 @@ def hedge_short_call(
     discount: float,
 ) -> dict:
     """
-    P&L at expiry of selling one call and delta hedging it once a day.
+    Sell one call at `volatility` and delta hedge it daily until expiry.
 
-    `closes` run from the sale date to the expiry date, indexed by date;
-    `forward`, `discount` and `volatility` are the market values on the sale
-    date and `maturity` is in years. The seller receives the Black-76 premium,
-    holds `black76_delta` forwards each day, keeps cash at the rate implied by
-    `discount` and pays the call's payoff at expiry.
-
-    Returns the premium, the hedged P&L and its gamma part,
-    1/2 * sum Gamma_i * (sigma**2 F_i**2 dt_i - dF_i**2), which is the
-    variance risk premium earned along the path.
+    `closes` are the index closes from the sale date to expiry. Returns the
+    premium, the P&L at expiry and its gamma part,
+    1/2 sum Gamma (sigma^2 F^2 dt - dF^2).
     """
     closes = closes.dropna()
     spot = closes.to_numpy()

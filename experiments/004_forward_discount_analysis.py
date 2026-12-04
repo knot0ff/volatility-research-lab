@@ -70,23 +70,7 @@ def fed_target_midpoint(dates: pd.Series, fed_range: pd.DataFrame) -> pd.Series:
 
 
 def plausibility_table(curve: pd.DataFrame, fed_range: pd.DataFrame) -> pd.DataFrame:
-    """
-    Check the parity fits against economic bounds, by maturity bucket.
-
-    Parameters
-    ----------
-    curve : pd.DataFrame
-        Output of `parity_curve`.
-    fed_range : pd.DataFrame
-        Fed funds target range, as returned by `load_fed_target_range`.
-
-    Returns
-    -------
-    pd.DataFrame
-        One row per check and maturity bucket, for slices with dte of at least
-        `MIN_DTE_FOR_RATES`, with columns `check`, `maturity`, `slices`,
-        `failed`, and `share_failed`. A slice without a fit fails every check.
-    """
+    """Share of parity fits failing each sanity check, by maturity bucket (dte >= MIN_DTE_FOR_RATES)."""
     usable = curve[curve["dte"] >= MIN_DTE_FOR_RATES].copy()
     usable["fed_mid"] = fed_target_midpoint(usable["quote_date"], fed_range)
     usable["maturity"] = pd.cut(
