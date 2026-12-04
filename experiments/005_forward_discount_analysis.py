@@ -11,17 +11,18 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from volatility_lab.data.market_data import load_fed_target_range, load_option_dataset
-from volatility_lab.data.option_quotes import build_quote_sample
-from volatility_lab.pricing.parity_forwards import implied_forward_and_discount
+from volatility_lab.data.market_data import load_fed_target_range
+from volatility_lab.data.option_quotes import load_quotes, select_slice
+from volatility_lab.pricing.parity_forwards import (
+    MIN_PAIRS,
+    implied_forward_and_discount,
+    parity_curve,
+)
 
 OPTIONS_DIR = Path("data/raw/spx_options")
 TABLES_DIR = Path("results/tables")
 FIGURES_DIR = Path("results/figures")
 
-DAYS_PER_YEAR = 365
-# Fewest call-put pairs needed to fit a line through the parity residuals.
-MIN_PAIRS = 3
 # Shortest maturity, in days, shown in the rate figures.
 MIN_DTE_FOR_RATES = 7
 
@@ -54,65 +55,6 @@ PLAUSIBILITY_CHECKS = {
 # Analysis
 
 
-def count_pairs(quotes: pd.DataFrame) -> int:
-    """Number of strikes that have both a call and a put quote."""
-    types_per_strike = quotes.groupby("strike")["option_type"].nunique()
-    return int((types_per_strike == 2).sum())
-
-
-def estimate_parity_curve(quotes: pd.DataFrame) -> pd.DataFrame:
-    """
-    Fit put-call parity for every quote date and expiry.
-
-    Parameters
-    ----------
-    quotes : pd.DataFrame
-        Long-format quotes, as returned by `build_quote_sample`.
-
-    Returns
-    -------
-    pd.DataFrame
-        One row per quote date and expiry with columns `quote_date`,
-        `expire_date`, `dte`, `spot`, `n_pairs`, `forward`, `discount`,
-        `rate` (continuously compounded, as a fraction per year), and
-        `forward_premium_bps` (forward over spot, minus one, in basis points).
-        `forward`, `discount`, and the columns derived from them are NaN when
-        fewer than `MIN_PAIRS` strikes have both a call and a put.
-    """
-    rows = []
-    for (quote_date, expire_date), group in quotes.groupby(
-        ["quote_date", "expire_date"]
-    ):
-        n_pairs = count_pairs(group)
-        forward, discount = np.nan, np.nan
-        if n_pairs >= MIN_PAIRS:
-            forward, discount = implied_forward_and_discount(group)
-        rows.append(
-            {
-                "quote_date": quote_date,
-                "expire_date": expire_date,
-                "dte": group["dte"].iloc[0],
-                "spot": group["underlying_last"].iloc[0],
-                "n_pairs": n_pairs,
-                "forward": forward,
-                "discount": discount,
-            }
-        )
-    curve = pd.DataFrame(rows)
-    years = curve["dte"] / DAYS_PER_YEAR
-    curve["rate"] = -np.log(curve["discount"]) / years
-    curve["forward_premium_bps"] = (curve["forward"] / curve["spot"] - 1) * 10**4
-    return curve
-
-
-def select_slice(quotes: pd.DataFrame, date: pd.Timestamp, dte: float) -> pd.DataFrame:
-    """Quotes of one date for the expiry whose dte is closest to `dte`."""
-    day = quotes[quotes["quote_date"] == date]
-    expiries = day.groupby("expire_date")["dte"].first()
-    expiry = (expiries - dte).abs().idxmin()
-    return day[day["expire_date"] == expiry]
-
-
 def short_rate_series(curve: pd.DataFrame, dte: float) -> pd.DataFrame:
     """For each quote date, the parity fit whose dte is closest to `dte`."""
     valid = curve.dropna(subset=["rate"])
@@ -134,7 +76,7 @@ def plausibility_table(curve: pd.DataFrame, fed_range: pd.DataFrame) -> pd.DataF
     Parameters
     ----------
     curve : pd.DataFrame
-        Output of `estimate_parity_curve`.
+        Output of `parity_curve`.
     fed_range : pd.DataFrame
         Fed funds target range, as returned by `load_fed_target_range`.
 
@@ -269,11 +211,10 @@ def main() -> None:
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-    chains = load_option_dataset(OPTIONS_DIR)
-    quotes, _ = build_quote_sample(chains)
+    quotes = load_quotes(OPTIONS_DIR)
     fed_range = load_fed_target_range(FED_LOWER_FILE, FED_UPPER_FILE)
 
-    curve = estimate_parity_curve(quotes)
+    curve = parity_curve(quotes)
     curve.to_csv(TABLES_DIR / "005_parity_forwards.csv", index=False)
     short_rate = short_rate_series(curve, SHORT_RATE_DTE)
 

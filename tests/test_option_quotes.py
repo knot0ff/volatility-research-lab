@@ -75,6 +75,7 @@ def wide_chain() -> pd.DataFrame:
 
 @pytest.fixture
 def long_quotes(wide_chain: pd.DataFrame) -> pd.DataFrame:
+    """Cases A to I in long format."""
     return prepare_quote_sample(wide_chain)
 
 

@@ -8,11 +8,7 @@ import pandas as pd
 import seaborn as sns
 
 from volatility_lab.data.market_data import load_option_dataset
-from volatility_lab.data.option_quotes import (
-    clean_quote_sample,
-    compute_quote_features,
-    prepare_quote_sample,
-)
+from volatility_lab.data.option_quotes import build_quote_sample
 
 MONEYNESS_BINS = np.linspace(-0.3, 0.3, 31)
 
@@ -158,95 +154,40 @@ def plot_spread_distributions(df: pd.DataFrame) -> None:
     plt.close(fig)
 
 
-def plot_spread_by_moneyness(stats: pd.DataFrame) -> None:
-    """Plot conditional spread statistics by spot log-moneyness."""
+def plot_spread_profile(stats: pd.DataFrame, by: str) -> None:
+    """Median and IQR of the relative spread by moneyness or by maturity."""
     plt.figure(figsize=(10, 6))
-    calls = stats.loc[stats["option_type"] == "call"].sort_values("bin_mid")
-    puts = stats.loc[stats["option_type"] == "put"].sort_values("bin_mid")
-    plt.plot(
-        calls["bin_mid"],
-        calls["median_spread"] * 100,
-        color=CALL_COLOR,
-        ls="-",
-        label="Call median",
-    )
-    plt.plot(
-        puts["bin_mid"],
-        puts["median_spread"] * 100,
-        color=PUT_COLOR,
-        ls="-",
-        label="Put median",
-    )
-    plt.fill_between(
-        calls["bin_mid"],
-        calls["q25"] * 100,
-        calls["q75"] * 100,
-        color=CALL_COLOR,
-        alpha=0.15,
-        label="Call IQR",
-    )
-    plt.fill_between(
-        puts["bin_mid"],
-        puts["q25"] * 100,
-        puts["q75"] * 100,
-        color=PUT_COLOR,
-        alpha=0.15,
-        label="Put IQR",
-    )
-    plt.axvline(x=0, color="black", ls="--", label="ATM")
-    plt.xlabel("Spot log-moneyness")
+    for option_type, color in [("call", CALL_COLOR), ("put", PUT_COLOR)]:
+        side = stats.loc[stats["option_type"] == option_type].sort_values("bin_mid")
+        name = option_type.capitalize()
+        plt.plot(
+            side["bin_mid"],
+            side["median_spread"] * 100,
+            color=color,
+            ls="-",
+            label=f"{name} median",
+        )
+        plt.fill_between(
+            side["bin_mid"],
+            side["q25"] * 100,
+            side["q75"] * 100,
+            color=color,
+            alpha=0.15,
+            label=f"{name} IQR",
+        )
+    if by == "moneyness":
+        plt.axvline(x=0, color="black", ls="--", label="ATM")
+        plt.xlabel("Spot log-moneyness")
+        plt.title("SPX Bid-Ask Relative Spread by Moneyness (2017)")
+    else:
+        plt.xscale("log")
+        plt.xlabel("Time to expiration (days, log scale)")
+        plt.title("SPX Relative Bid-Ask Spread by Maturity (2017)")
     plt.ylabel("Relative bid-ask spread (%)")
-    plt.title("SPX Bid-Ask Relative Spread by Moneyness (2017)")
     plt.legend()
     plt.grid(alpha=0.2)
     plt.tight_layout()
-    plt.savefig(FIGURES_DIR / "003_spread_by_moneyness.png", dpi=300)
-    plt.close()
-
-
-def plot_spread_by_maturity(stats: pd.DataFrame) -> None:
-    """Plot conditional spread statistics by maturity."""
-    plt.figure(figsize=(10, 6))
-    calls = stats.loc[stats["option_type"] == "call"].sort_values("bin_mid")
-    puts = stats.loc[stats["option_type"] == "put"].sort_values("bin_mid")
-    plt.plot(
-        calls["bin_mid"],
-        calls["median_spread"] * 100,
-        color=CALL_COLOR,
-        ls="-",
-        label="Call median",
-    )
-    plt.plot(
-        puts["bin_mid"],
-        puts["median_spread"] * 100,
-        color=PUT_COLOR,
-        ls="-",
-        label="Put median",
-    )
-    plt.fill_between(
-        calls["bin_mid"],
-        calls["q25"] * 100,
-        calls["q75"] * 100,
-        color=CALL_COLOR,
-        alpha=0.15,
-        label="Call IQR",
-    )
-    plt.fill_between(
-        puts["bin_mid"],
-        puts["q25"] * 100,
-        puts["q75"] * 100,
-        color=PUT_COLOR,
-        alpha=0.15,
-        label="Put IQR",
-    )
-    plt.xscale("log")
-    plt.xlabel("Time to expiration (days, log scale)")
-    plt.ylabel("Relative bid-ask spread (%)")
-    plt.title("SPX Relative Bid-Ask Spread by Maturity (2017)")
-    plt.legend()
-    plt.grid(alpha=0.2)
-    plt.tight_layout()
-    plt.savefig(FIGURES_DIR / "003_spread_by_maturity.png", dpi=300)
+    plt.savefig(FIGURES_DIR / f"003_spread_by_{by}.png", dpi=300)
     plt.close()
 
 
@@ -305,10 +246,9 @@ def main() -> None:
 
     df = load_option_dataset("data/raw/spx_options")
 
-    prep_quote = prepare_quote_sample(df)
-    filtered_quote, filter_report = clean_quote_sample(prep_quote)
+    clean_quote, filter_report = build_quote_sample(df)
     filter_report.to_csv(TABLES_DIR / "003_filter_report.csv", index=False)
-    clean_quote = compute_quote_features(filtered_quote)
+    raw_count = filter_report["removed"].sum() + len(clean_quote)
     feature_columns = [
         "mid_price",
         "absolute_spread",
@@ -330,7 +270,7 @@ def main() -> None:
     coverage_surface = surface_stats["observations"].sum() / len(clean_quote) * 100
     # Statistics
     print("\nSample characteristics")
-    print(f"Raw option observations: {len(prep_quote):,}")
+    print(f"Raw option observations: {raw_count:,}")
     print(f"Filtered option observations: {len(clean_quote):,}")
     print(f"Unique strikes: {clean_quote['strike'].nunique()}")
     print(f"Moneyness coverage: {coverage_moneyness:.2f}%")
@@ -339,8 +279,8 @@ def main() -> None:
     print(f"Non-empty surface cells: {len(surface_stats)}")
     # Visualization
     plot_spread_distributions(clean_quote)
-    plot_spread_by_moneyness(moneyness_stats)
-    plot_spread_by_maturity(maturity_stats)
+    plot_spread_profile(moneyness_stats, "moneyness")
+    plot_spread_profile(maturity_stats, "maturity")
     plot_spread_surface(surface_stats)
 
 

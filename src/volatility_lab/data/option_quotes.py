@@ -1,9 +1,12 @@
 """Turning raw option chains into a clean long-format quote sample."""
 
 from collections.abc import Callable, Mapping
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from volatility_lab.data.market_data import load_option_chain, load_option_dataset
 
 QuoteRule = Callable[[pd.DataFrame], pd.Series]
 
@@ -113,3 +116,24 @@ def build_quote_sample(
     quotes = prepare_quote_sample(chains)
     quotes, report = clean_quote_sample(quotes, rules)
     return compute_quote_features(quotes), report
+
+
+def load_quotes(path: str | Path) -> pd.DataFrame:
+    """
+    Clean long-format quotes from one OptionsDX file or a folder of them.
+
+    Shortcut for loading the chains and running `build_quote_sample`; use
+    that function directly if you need the filter report.
+    """
+    path = Path(path)
+    chains = load_option_dataset(path) if path.is_dir() else load_option_chain(path)
+    quotes, _ = build_quote_sample(chains)
+    return quotes
+
+
+def select_slice(quotes: pd.DataFrame, date, dte: float) -> pd.DataFrame:
+    """Quotes of one date for the expiry whose dte is closest to `dte`."""
+    day = quotes[quotes["quote_date"] == pd.Timestamp(date)]
+    expiries = day.groupby("expire_date")["dte"].first()
+    expiry = (expiries - dte).abs().idxmin()
+    return day[day["expire_date"] == expiry]

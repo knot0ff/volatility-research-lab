@@ -35,6 +35,7 @@ def make_slice(
 
 
 def unweighted_fit(call_minus_put: np.ndarray) -> tuple[float, float]:
+    """Forward and discount from an ordinary least-squares line."""
     slope, intercept = np.polyfit(STRIKES, call_minus_put, deg=1)
     return intercept / -slope, -slope
 

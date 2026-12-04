@@ -68,6 +68,16 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
+From raw files to implied volatilities in two calls:
+
+```python
+from volatility_lab import load_quotes, implied_volatility_surface, parity_curve
+
+quotes = load_quotes("data/raw/spx_options/spx_eod_201706.txt")  # or the folder
+curve = parity_curve(quotes)                # F, D and rate for every slice
+surface = implied_volatility_surface(quotes)  # iv, k = ln(K/F), w = iv^2 T
+```
+
 Experiments are run from the repository root, for example
 `python experiments/005_forward_discount_analysis.py`.
 

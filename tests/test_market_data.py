@@ -20,6 +20,7 @@ HEADER = "[QUOTE_DATE], [EXPIRE_DATE], [STRIKE], [C_BID], [C_ASK]"
 
 
 def write_chain(path: Path, rows: list[str]) -> Path:
+    """Write an OptionsDX-style file with the test header and `rows`."""
     path.write_text("\n".join([HEADER, *rows]) + "\n")
     return path
 
@@ -138,6 +139,7 @@ def test_calendar_ignores_time_of_day() -> None:
 
 
 def write_closes(path: Path, rows: list[str]) -> Path:
+    """Write a FRED SP500 CSV with `rows`."""
     path.write_text("\n".join(["observation_date,SP500", *rows]) + "\n")
     return path
 
@@ -194,6 +196,7 @@ def make_quotes(rows: list[tuple[str, float]]) -> pd.DataFrame:
 
 
 def make_closes(rows: dict[str, float]) -> pd.Series:
+    """Reference closes as returned by `load_reference_closes`."""
     return pd.Series(
         rows.values(), index=pd.to_datetime(list(rows)), name="reference_close"
     )
@@ -263,6 +266,7 @@ def test_spot_comparison_allows_differences_within_tolerance() -> None:
 
 
 def write_fred(path: Path, series: str, rows: list[str]) -> Path:
+    """Write a FRED CSV for one series with `rows`."""
     path.write_text("\n".join([f"observation_date,{series}", *rows]) + "\n")
     return path
 
