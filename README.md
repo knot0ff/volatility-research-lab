@@ -93,8 +93,15 @@ surface = implied_volatility_surface(quotes)  # iv, k = ln(K/F), w = iv^2 T
 summary = smile_summary(surface)              # ATM vol and skew per expiry
 ```
 
-Experiments are run from the repository root, for example
-`python experiments/005_forward_discount_analysis.py`.
+Experiments are run from the repository root and write to `results/`:
+
+| Script | What it does |
+|---|---|
+| `002_market_data_audit.py` | counts missing, crossed and zero quotes in the raw files |
+| `003_quote_uncertainty.py` | bid-ask spreads by option type, moneyness and maturity |
+| `004_data_revision.py` | trading calendar and vendor spot against FRED |
+| `005_forward_discount_analysis.py` | parity forwards, discount factors and implied rates |
+| `006_volatility_smiles.py` | smiles, term structure and ATM skew decay |
 
 ## References
 
