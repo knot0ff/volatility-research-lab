@@ -44,11 +44,11 @@ def implied_forward_and_discount(df: pd.DataFrame) -> tuple[float, float]:
         values=["mid_price", "absolute_spread"],
     )
     wide = wide.dropna()
-    wide["c-p"] = wide["mid_price"]["call"] - wide["mid_price"]["put"]
-    wide["sigma"] = np.sqrt(
+    c_minus_p = wide["mid_price"]["call"] - wide["mid_price"]["put"]
+    sigma = np.sqrt(
         wide["absolute_spread"]["call"] ** 2 + wide["absolute_spread"]["put"] ** 2
     ) / np.sqrt(12)
-    slope, intercept = np.polyfit(wide.index, wide["c-p"], deg=1, w=1 / wide["sigma"])
+    slope, intercept = np.polyfit(wide.index, c_minus_p, deg=1, w=1 / sigma)
     discount = -slope
     forward = intercept / discount
     return forward, discount
