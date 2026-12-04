@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from volatility_lab import (
+    atm_volatility_series,
     black76_price,
     implied_volatility_surface,
     load_quotes,
@@ -131,3 +132,16 @@ def test_load_quotes_reads_a_folder(tmp_path: Path) -> None:
     write_options_file(tmp_path / "spx_eod_201706.txt")
     write_options_file(tmp_path / "spx_eod_201707.txt")
     assert len(load_quotes(tmp_path)) == 2
+
+
+def test_atm_volatility_series_has_one_row_per_date(quotes: pd.DataFrame) -> None:
+    next_day = pd.concat(
+        [make_slice(29, "2017-07-01"), make_slice(89, "2017-08-30")]
+    ).assign(quote_date=DATE + pd.Timedelta(days=1))
+    series = atm_volatility_series(pd.concat([quotes, next_day]), target_dte=30)
+    assert series["quote_date"].tolist() == [DATE, DATE + pd.Timedelta(days=1)]
+    assert series["expire_date"].tolist() == [pd.Timestamp("2017-07-01")] * 2
+    assert series["dte"].tolist() == [30, 29]
+    assert series["spot"].tolist() == [2420.0, 2420.0]
+    assert series["forward"].to_numpy() == pytest.approx(FORWARD)
+    assert series["atm_vol"].to_numpy() == pytest.approx(SIGMA, abs=1e-4)

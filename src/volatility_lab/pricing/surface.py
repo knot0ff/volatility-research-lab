@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 
+from volatility_lab.data.option_quotes import select_slice
 from volatility_lab.pricing.black76 import implied_volatilities
 from volatility_lab.pricing.parity_forwards import (
     MIN_PAIRS,
@@ -111,3 +112,28 @@ def skew_exponent(summary: pd.DataFrame, min_dte: float = 0.0) -> float:
     rows = summary[ok]
     slope, _ = np.polyfit(np.log(rows["dte"]), np.log(-rows["atm_skew"]), deg=1)
     return -slope
+
+
+def atm_volatility_series(quotes: pd.DataFrame, target_dte: int = 30) -> pd.DataFrame:
+    """
+    ATM implied volatility of the expiry closest to `target_dte`, day by day.
+
+    One row per quote date with `quote_date`, `expire_date`, `dte`, `spot`,
+    `forward`, `discount` and `atm_vol`.
+    """
+    rows = []
+    for date, day in quotes.groupby("quote_date"):
+        quotes_slice = select_slice(day, date, target_dte)
+        smile = implied_volatility_surface(quotes_slice)
+        rows.append(
+            {
+                "quote_date": date,
+                "expire_date": smile["expire_date"].iloc[0],
+                "dte": smile["dte"].iloc[0],
+                "spot": quotes_slice["underlying_last"].iloc[0],
+                "forward": smile["forward"].iloc[0],
+                "discount": smile["discount"].iloc[0],
+                "atm_vol": volatility_at(smile),
+            }
+        )
+    return pd.DataFrame(rows)
