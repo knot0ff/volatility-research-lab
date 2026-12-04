@@ -62,7 +62,7 @@ months, so a single power law does not fit the whole range.
 - `src/volatility_lab/pricing/` - parity forwards, Black-76, implied volatility,
   smile measures.
 - `experiments/` - scripts that produce the tables and figures in `results/`.
-- `research/` - research plan, log and the paper draft.
+- `research/` - research plan and log.
 - `notebooks/` - exploratory work.
 - `tests/` - unit tests; they run without market data.
 
