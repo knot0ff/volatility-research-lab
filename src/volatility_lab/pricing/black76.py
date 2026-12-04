@@ -1,4 +1,4 @@
-"""Black-76 option prices and implied volatilities."""
+"""Black-76 prices and implied volatilities."""
 
 import numpy as np
 import pandas as pd
@@ -8,72 +8,26 @@ from scipy.stats import norm
 
 def black76_price(forward, strike, maturity, volatility, discount, option_type):
     """
-    Price a European option on a forward with the Black-76 formula.
+    Black-76 price of a European call or put on the forward.
 
-    Parameters
-    ----------
-    forward : float
-        Forward price F of the underlying to the expiry.
-    strike : float
-        Strike K.
-    maturity : float
-        Time to expiry T, in years.
-    volatility : float
-        Annualized volatility sigma; must be positive.
-    discount : float
-        Discount factor D to the expiry.
-    option_type : str
-        "call"; any other value prices a put.
-
-    Returns
-    -------
-    float
-        D [F N(d1) - K N(d2)] for a call and D [K N(-d2) - F N(-d1)] for a
-        put, where d1 = [ln(F / K) + sigma**2 T / 2] / (sigma sqrt(T)) and
-        d2 = d1 - sigma sqrt(T).
+    `maturity` is in years and `volatility` is annualized. Any `option_type`
+    other than "call" is priced as a put.
     """
+    d1 = (np.log(forward / strike) + 0.5 * volatility**2 * maturity) / (
+        volatility * np.sqrt(maturity)
+    )
+    d2 = d1 - volatility * np.sqrt(maturity)
     if option_type == "call":
-
-        def call_price(F, K, T, sigma, D):
-            d1 = (np.log(F / K) + 0.5 * sigma**2 * T) / (sigma * np.sqrt(T))
-            d2 = d1 - sigma * np.sqrt(T)
-            return D * (F * norm.cdf(d1) - K * norm.cdf(d2))
-
-        return call_price(forward, strike, maturity, volatility, discount)
-    else:
-
-        def put_price(F, K, T, sigma, D):
-            d1 = (np.log(F / K) + 0.5 * sigma**2 * T) / (sigma * np.sqrt(T))
-            d2 = d1 - sigma * np.sqrt(T)
-            return D * (K * norm.cdf(-d2) - F * norm.cdf(-d1))
-
-        return put_price(forward, strike, maturity, volatility, discount)
+        return discount * (forward * norm.cdf(d1) - strike * norm.cdf(d2))
+    return discount * (strike * norm.cdf(-d2) - forward * norm.cdf(-d1))
 
 
 def implied_volatility(forward, strike, maturity, discount, option_type, price):
     """
-    Find the Black-76 volatility that reproduces an option price.
+    Volatility at which `black76_price` equals `price`.
 
-    The root of `black76_price(..., sigma, ...) - price` is found by Brent's
-    method on sigma in [1e-6, 5].
-
-    Parameters
-    ----------
-    forward, strike, maturity, discount, option_type
-        As in `black76_price`.
-    price : float
-        Observed option price.
-
-    Returns
-    -------
-    float
-        Implied volatility, annualized.
-
-    Raises
-    ------
-    ValueError
-        If the price is not attained by any volatility in [1e-6, 5], for
-        example a price at or below the discounted intrinsic value.
+    Solved with Brent's method on [1e-6, 5]. Raises ValueError if the price
+    is outside the range Black-76 can produce, e.g. below intrinsic value.
     """
     f = lambda sigma: (
         black76_price(forward, strike, maturity, sigma, discount, option_type) - price
@@ -82,20 +36,7 @@ def implied_volatility(forward, strike, maturity, discount, option_type, price):
 
 
 def implied_volatilities(df: pd.DataFrame) -> pd.Series:
-    """
-    Implied volatility of every row of a table of Black-76 inputs.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Columns `forward`, `strike`, `maturity`, `discount`, `option_type`,
-        and `mid_price`, as returned by `black76_inputs`.
-
-    Returns
-    -------
-    pd.Series
-        Implied volatility of each row's `mid_price`, with the index of `df`.
-    """
+    """Implied volatility of each row's mid price in a `black76_inputs` table."""
     values = [
         implied_volatility(F, K, T, D, typ, p)
         for F, K, T, D, typ, p in zip(

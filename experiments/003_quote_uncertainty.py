@@ -1,4 +1,4 @@
-"""Empirical analysis of SPX market quote uncertainty."""
+"""Bid-ask spreads of SPX options in 2017, by type, moneyness and maturity."""
 
 from pathlib import Path
 
@@ -14,7 +14,6 @@ from volatility_lab.data.option_quotes import (
     prepare_quote_sample,
 )
 
-# Experiment parameters
 MONEYNESS_BINS = np.linspace(-0.3, 0.3, 31)
 
 DTE_BINS = np.unique(
@@ -30,71 +29,50 @@ PUT_COLOR = "tab:red"
 # Empirical analysis
 
 
-def analyze_spread_by_moneyness(df: pd.DataFrame) -> pd.DataFrame:
-    """Summarize relative spreads by option type and spot log-moneyness bin."""
-    df = df.copy()
-    df["moneyness_bin"] = pd.cut(df["log_moneyness"], bins=MONEYNESS_BINS, right=False)
-    groups = df.groupby(["option_type", "moneyness_bin"], observed=True)[
-        "relative_spread"
-    ]
-    results = groups.agg(
+def spread_quantiles(df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
+    """Count, mean, median and quartiles of the relative spread per group."""
+    groups = df.groupby(by, observed=True)["relative_spread"]
+    return groups.agg(
         observations="count",
         average="mean",
         median_spread="median",
         q25=lambda x: x.quantile(0.25),
         q75=lambda x: x.quantile(0.75),
         q90=lambda x: x.quantile(0.9),
+    ).reset_index()
+
+
+def analyze_spread_by_moneyness(df: pd.DataFrame) -> pd.DataFrame:
+    """Relative spread by option type and spot log-moneyness bin."""
+    df = df.assign(
+        moneyness_bin=pd.cut(df["log_moneyness"], bins=MONEYNESS_BINS, right=False)
     )
-    results = results.reset_index()
+    results = spread_quantiles(df, ["option_type", "moneyness_bin"])
     results["bin_mid"] = results["moneyness_bin"].apply(lambda x: x.mid)
     return results
 
 
 def analyze_spread_by_maturity(df: pd.DataFrame) -> pd.DataFrame:
-    """Summarize relative spreads by option type and days-to-expiry bin."""
-    df = df.copy()
-    df["dte_bin"] = pd.cut(df["dte"], bins=DTE_BINS, right=False)
-    groups = df.groupby(["option_type", "dte_bin"], observed=True)["relative_spread"]
-    results = groups.agg(
-        observations="count",
-        average="mean",
-        median_spread="median",
-        q25=lambda x: x.quantile(0.25),
-        q75=lambda x: x.quantile(0.75),
-        q90=lambda x: x.quantile(0.9),
-    )
-    results = results.reset_index()
-    results["bin_mid"] = results["dte_bin"].apply(
-        lambda x: x.mid
-    )  # arithmetic mid points
+    """Relative spread by option type and days-to-expiry bin."""
+    df = df.assign(dte_bin=pd.cut(df["dte"], bins=DTE_BINS, right=False))
+    results = spread_quantiles(df, ["option_type", "dte_bin"])
+    results["bin_mid"] = results["dte_bin"].apply(lambda x: x.mid)
     return results
 
 
 def analyze_spread_surface(df: pd.DataFrame) -> pd.DataFrame:
-    """Summarize relative spreads by option type, maturity bin, and moneyness bin."""
-    df = df.copy()
-    df["dte_bin"] = pd.cut(df["dte"], bins=DTE_BINS, right=False)
-    df["moneyness_bin"] = pd.cut(df["log_moneyness"], bins=MONEYNESS_BINS, right=False)
-    groups = df.groupby(["option_type", "dte_bin", "moneyness_bin"], observed=True)[
-        "relative_spread"
-    ]
-    results = groups.agg(
-        observations="count",
-        average="mean",
-        median_spread="median",
-        q25=lambda x: x.quantile(0.25),
-        q75=lambda x: x.quantile(0.75),
-        q90=lambda x: x.quantile(0.9),
+    """Relative spread by option type, maturity bin and moneyness bin."""
+    df = df.assign(
+        dte_bin=pd.cut(df["dte"], bins=DTE_BINS, right=False),
+        moneyness_bin=pd.cut(df["log_moneyness"], bins=MONEYNESS_BINS, right=False),
     )
-    results = results.reset_index()
+    results = spread_quantiles(df, ["option_type", "dte_bin", "moneyness_bin"])
     results["moneyness_mid"] = results["moneyness_bin"].apply(lambda x: x.mid)
-    results["dte_mid"] = results["dte_bin"].apply(
-        lambda x: x.mid
-    )  # arithmetic mid points
+    results["dte_mid"] = results["dte_bin"].apply(lambda x: x.mid)
     return results
 
 
-# Visualisation
+# Figures
 
 
 def plot_spread_distributions(df: pd.DataFrame) -> None:
@@ -317,11 +295,11 @@ def plot_spread_surface(stats: pd.DataFrame) -> None:
     plt.close(fig)
 
 
-# Experiment execution
+# Run
 
 
 def main() -> None:
-    """Run the quote uncertainty analysis and write its tables and figures."""
+    """Compute spread tables and figures for 2017."""
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
 

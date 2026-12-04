@@ -1,4 +1,4 @@
-"""Option quote normalization, filtering, and feature computation."""
+"""Turning raw option chains into a clean long-format quote sample."""
 
 from collections.abc import Callable, Mapping
 
@@ -7,11 +7,10 @@ import pandas as pd
 
 QuoteRule = Callable[[pd.DataFrame], pd.Series]
 
-# Columns that every admissible quote must hold as finite numbers.
+# Columns that must hold finite numbers.
 NUMERIC_COLUMNS = ["bid", "ask", "dte", "strike", "underlying_last"]
 
-# Admissibility rules, applied in this order by `clean_quote_sample`.
-# Each rule maps a quote table to a boolean Series: True keeps the row.
+# Filters applied in this order by `clean_quote_sample`; True keeps the row.
 QUOTE_RULES: dict[str, QuoteRule] = {
     "finite values": lambda x: np.isfinite(x[NUMERIC_COLUMNS]).all(axis=1),
     "dte > 0": lambda x: x["dte"] > 0,
@@ -24,24 +23,10 @@ QUOTE_RULES: dict[str, QuoteRule] = {
 
 def prepare_quote_sample(df: pd.DataFrame) -> pd.DataFrame:
     """
-    Convert wide-format option chains to long format.
+    Split each wide row (call and put of one strike) into two long rows.
 
-    Each input row holds the call and the put quotes for one quote time,
-    expiry, and strike. The output has one row per option.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Option chains with normalized column names, as returned by
-        `load_option_dataset`.
-
-    Returns
-    -------
-    pd.DataFrame
-        Twice as many rows as `df`: all calls first, then all puts. Columns are
-        `strike`, `option_type` ("call" or "put"), `underlying_last`, `bid`,
-        `ask`, `dte`, `quote_unixtime`, `expire_unix`, `quote_date`, and
-        `expire_date`.
+    Calls come first, then puts. Adds `option_type` and renames the quote
+    columns to `bid` and `ask`.
     """
     call_quotes = pd.DataFrame(
         {
@@ -79,28 +64,11 @@ def clean_quote_sample(
     df: pd.DataFrame, rules: Mapping[str, QuoteRule] = QUOTE_RULES
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
-    Filter option quotes according to admissibility rules.
+    Apply the filters in order and report how many rows each one removed.
 
-    Rules are applied in order, each to the rows left by the previous rules.
-    A row removed by an earlier rule is therefore counted only once, and the
-    `removed` counts sum to the total number of rows removed. The order changes
-    how removals are attributed to rules, but not the final sample.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Long-format quotes, as returned by `prepare_quote_sample`.
-    rules : Mapping[str, QuoteRule], optional
-        Rule names mapped to functions that return a boolean Series for a quote
-        table, where True keeps the row. Defaults to `QUOTE_RULES`.
-
-    Returns
-    -------
-    quotes : pd.DataFrame
-        Rows of `df` that satisfy every rule, with their original index.
-    report : pd.DataFrame
-        One row per rule, in order, with columns `rule`, `removed` (rows removed
-        by this rule), and `remaining` (rows left after it).
+    Each rule sees only the rows left by the earlier ones, so every removed
+    row is counted once. Returns the kept rows (original index) and a report
+    with columns `rule`, `removed` and `remaining`.
     """
     quotes = df
     report = []
@@ -116,24 +84,11 @@ def clean_quote_sample(
 
 def compute_quote_features(df: pd.DataFrame) -> pd.DataFrame:
     """
-    Compute mid-prices, bid-ask spreads, and spot log-moneyness.
+    Add `mid_price`, `absolute_spread`, `relative_spread` (spread / mid) and
+    `log_moneyness`.
 
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Quotes with strictly positive `bid`, `ask`, `strike`, and
-        `underlying_last`, as returned by `clean_quote_sample`.
-
-    Returns
-    -------
-    pd.DataFrame
-        A copy of `df` with four added columns:
-
-        - `mid_price`: (ask + bid) / 2.
-        - `absolute_spread`: ask - bid, in index points.
-        - `relative_spread`: absolute_spread / mid_price, as a fraction.
-        - `log_moneyness`: log(strike / underlying_last). This uses the spot
-          price, not the forward price.
+    Log-moneyness here is ln(K / spot), not ln(K / F): it is only used to
+    describe spreads, before forwards are estimated.
     """
     clean_quote = df.copy()
     clean_quote["mid_price"] = (clean_quote["ask"] + clean_quote["bid"]) / 2
@@ -151,26 +106,9 @@ def build_quote_sample(
     chains: pd.DataFrame, rules: Mapping[str, QuoteRule] = QUOTE_RULES
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
-    Turn raw option chains into a clean long-format sample with quote features.
+    Prepare, filter and add features in one call.
 
-    Runs `prepare_quote_sample`, `clean_quote_sample`, and
-    `compute_quote_features` in this order.
-
-    Parameters
-    ----------
-    chains : pd.DataFrame
-        Wide-format option chains, as returned by `load_option_chain` or
-        `load_option_dataset`.
-    rules : Mapping[str, QuoteRule], optional
-        Admissibility rules passed to `clean_quote_sample`.
-
-    Returns
-    -------
-    quotes : pd.DataFrame
-        One row per admissible option, with the columns added by
-        `compute_quote_features`.
-    report : pd.DataFrame
-        The per-rule filter report from `clean_quote_sample`.
+    Returns the clean quotes and the filter report.
     """
     quotes = prepare_quote_sample(chains)
     quotes, report = clean_quote_sample(quotes, rules)
