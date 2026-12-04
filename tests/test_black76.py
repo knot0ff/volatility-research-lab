@@ -6,6 +6,7 @@ import pytest
 from scipy.stats import norm
 
 from volatility_lab.pricing.black76 import (
+    black76_delta,
     black76_price,
     implied_volatilities,
     implied_volatility,
@@ -118,3 +119,44 @@ def test_implied_volatilities_follow_the_rows() -> None:
     result = implied_volatilities(inputs)
     assert list(result.index) == [10, 3, 7, 42]
     assert result.to_numpy() == pytest.approx(sigmas, abs=1e-6)
+
+
+@pytest.mark.parametrize("strike", STRIKES)
+@pytest.mark.parametrize("volatility", VOLATILITIES)
+def test_delta_matches_a_finite_difference(volatility: float, strike: float) -> None:
+    h = 0.01
+    for option_type in ["call", "put"]:
+        up = black76_price(
+            FORWARD + h, strike, MATURITY, volatility, DISCOUNT, option_type
+        )
+        down = black76_price(
+            FORWARD - h, strike, MATURITY, volatility, DISCOUNT, option_type
+        )
+        delta = black76_delta(
+            FORWARD, strike, MATURITY, volatility, DISCOUNT, option_type
+        )
+        assert delta == pytest.approx((up - down) / (2 * h), abs=1e-6)
+
+
+@pytest.mark.parametrize("strike", STRIKES)
+def test_call_minus_put_delta_is_the_discount_factor(strike: float) -> None:
+    call = black76_delta(FORWARD, strike, MATURITY, 0.15, DISCOUNT, "call")
+    put = black76_delta(FORWARD, strike, MATURITY, 0.15, DISCOUNT, "put")
+    assert call - put == pytest.approx(DISCOUNT)
+
+
+def test_delta_limits_and_signs() -> None:
+    deep_itm_call = black76_delta(FORWARD, 1000.0, MATURITY, 0.15, DISCOUNT, "call")
+    deep_otm_call = black76_delta(FORWARD, 5000.0, MATURITY, 0.15, DISCOUNT, "call")
+    deep_itm_put = black76_delta(FORWARD, 5000.0, MATURITY, 0.15, DISCOUNT, "put")
+    assert deep_itm_call == pytest.approx(DISCOUNT)
+    assert deep_otm_call == pytest.approx(0.0, abs=1e-12)
+    assert deep_itm_put == pytest.approx(-DISCOUNT)
+    assert black76_delta(FORWARD, 2430.0, MATURITY, 0.15, DISCOUNT, "put") < 0
+
+
+def test_at_the_money_call_delta_is_just_above_half() -> None:
+    expected = DISCOUNT * norm.cdf(0.5 * 0.08 * np.sqrt(MATURITY))
+    delta = black76_delta(FORWARD, FORWARD, MATURITY, 0.08, DISCOUNT, "call")
+    assert delta == pytest.approx(expected)
+    assert DISCOUNT / 2 < delta < 0.51

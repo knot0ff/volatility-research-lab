@@ -1,9 +1,16 @@
-"""Black-76 prices and implied volatilities."""
+"""Black-76 prices, deltas and implied volatilities."""
 
 import numpy as np
 import pandas as pd
 from scipy.optimize import brentq
 from scipy.stats import norm
+
+
+def d1(forward, strike, maturity, volatility):
+    """The d1 term of Black-76: (ln(F/K) + sigma**2 T / 2) / (sigma sqrt(T))."""
+    return (np.log(forward / strike) + 0.5 * volatility**2 * maturity) / (
+        volatility * np.sqrt(maturity)
+    )
 
 
 def black76_price(forward, strike, maturity, volatility, discount, option_type):
@@ -13,13 +20,11 @@ def black76_price(forward, strike, maturity, volatility, discount, option_type):
     `maturity` is in years and `volatility` is annualized. Any `option_type`
     other than "call" is priced as a put.
     """
-    d1 = (np.log(forward / strike) + 0.5 * volatility**2 * maturity) / (
-        volatility * np.sqrt(maturity)
-    )
-    d2 = d1 - volatility * np.sqrt(maturity)
+    d_1 = d1(forward, strike, maturity, volatility)
+    d2 = d_1 - volatility * np.sqrt(maturity)
     if option_type == "call":
-        return discount * (forward * norm.cdf(d1) - strike * norm.cdf(d2))
-    return discount * (strike * norm.cdf(-d2) - forward * norm.cdf(-d1))
+        return discount * (forward * norm.cdf(d_1) - strike * norm.cdf(d2))
+    return discount * (strike * norm.cdf(-d2) - forward * norm.cdf(-d_1))
 
 
 def implied_volatility(forward, strike, maturity, discount, option_type, price):
@@ -49,3 +54,13 @@ def implied_volatilities(df: pd.DataFrame) -> pd.Series:
         )
     ]
     return pd.Series(values, index=df.index)
+
+
+def black76_delta(forward, strike, maturity, volatility, discount, option_type):
+    """
+    Black-76 delta with respect to the forward: D N(d1) for a call and
+    -D N(-d1) for a put. Multiply by F / S for the delta with respect to spot.
+    """
+    if option_type == "call":
+        return discount * norm.cdf(d1(forward, strike, maturity, volatility))
+    return -discount * norm.cdf(-d1(forward, strike, maturity, volatility))
