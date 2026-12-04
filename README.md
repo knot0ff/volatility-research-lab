@@ -6,8 +6,9 @@ later rough Bergomi) to SPX options and looks at which parameters the market
 quotes actually determine, how quote noise moves them, and whether
 regularization makes calibration more stable.
 
-Work in progress. The data stage, implied volatilities and a first look at
-the smiles are done; model calibration is next.
+Work in progress. The data stage, implied volatilities, a first look at the
+smiles and a study of the variance risk premium are done; model calibration
+is next.
 
 ## Data
 
@@ -55,6 +56,28 @@ the whole range.
 
 ![Decay of the ATM skew on four dates of 2017](results/figures/005_skew_decay.png)
 
+**Variance risk premium.** Each trading day, sell the 30-day ATM call
+(K = F) at the market's implied volatility and delta hedge it daily with the
+forward until expiry. Over the 231 sales whose expiry falls in 2017, the
+implied volatility averaged 8.4% against 6.7% realized and was above it on 83%
+of the days. The hedged position earned 2.9 index points per call on average,
+13% of the premium, and made money on 75% of the sales. Nearly all losses
+come from calls sold between late April and August, whose windows took in the
+selloffs of 2017-05-17 and of August; calls sold on the shock days themselves
+were priced at the higher volatility and made money.
+
+![Implied volatility on the sale date against the realized volatility to expiry](results/figures/006_implied_vs_realized.png)
+
+The hedged P&L tracks its gamma part, 1/2 sum Gamma F^2 (sigma_imp^2 dt - dF^2),
+with a correlation of 0.96: hedging removes the direction of the market and
+leaves a bet on implied against realized variance.
+
+![Hedged P&L by sale date, against its gamma part and against the VRP](results/figures/006_hedge_pnl.png)
+
+The hedging code and the P&L decomposition come from a course project on
+hedging errors written with N. Novikov, moved from Black-Scholes on simulated
+paths to Black-76 on SPX data.
+
 ## Next steps
 
 1. SVI fit per expiry.
@@ -69,6 +92,7 @@ the whole range.
 - `src/volatility_lab/data/` - loading and cleaning option chains.
 - `src/volatility_lab/pricing/` - parity forwards, Black-76, implied volatility,
   smile measures.
+- `src/volatility_lab/hedging/` - realized volatility and the daily delta hedge.
 - `experiments/` - scripts that produce the tables and figures in `results/`.
 - `research/` - research plan and log.
 - `notebooks/` - exploratory work.
@@ -110,6 +134,7 @@ Experiments are run from the repository root and write to `results/`:
 | `003_data_revision.py` | trading calendar and vendor spot against FRED |
 | `004_forward_discount_analysis.py` | parity forwards, discount factors and implied rates |
 | `005_volatility_smiles.py` | smiles, term structure and ATM skew decay |
+| `006_variance_risk_premium.py` | 30-day ATM vol against realized vol, hedged P&L of short calls |
 
 ## References
 
@@ -119,6 +144,7 @@ Experiments are run from the repository root and write to `results/`:
 - Bayer, Friz and Gatheral (2016). Pricing Under Rough Volatility.
 - Gatheral, Jaisson and Rosenbaum (2018). Volatility Is Rough.
 - van Binsbergen, Diamond and Grotteria (2022). Risk-Free Interest Rates.
+- Carr and Wu (2009). Variance Risk Premiums.
 
 ## License
 

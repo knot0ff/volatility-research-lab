@@ -79,3 +79,37 @@ shortest maturities; Heston predicts a flat skew at short maturities and a
 faster decay at long ones. Need more dates before reading much into it.
 
 Next: SVI per expiry, then Heston.
+
+## 2026-12-05 - Variance risk premium
+
+Experiment 006. Each trading day of 2017: the expiry closest to 30 days, its
+ATM volatility (k = 0, interpolated between the two nearest OTM strikes), and
+the realized volatility of the FRED closes from that day to expiry.
+
+- 250 days; the chosen expiry is 28-32 days away. Implied ATM volatility from
+  6.3% to 13.4%, peaking on 2017-04-13. VIX sits higher, around 11, because
+  it prices the whole smile, not the ATM point.
+- 231 options expire before the end of the FRED data. Implied 8.4% on average,
+  realized 6.7%; implied above realized on 83% of the days.
+- Implied volatility uses calendar time (dte / 365), realized uses 252
+  trading days. Over a month the two clocks differ by about 2-3% of the
+  volatility, small next to the 1.75 pp gap.
+
+Then the hedge: sell the ATM call at the implied volatility, hold D N(d1)
+forwards each day (forward from spot with the sale-date carry), cash at the
+parity rate, pay the payoff at expiry. Ported from the hedging-error course
+project with N. Novikov, Black-Scholes replaced by Black-76.
+
+- On simulated paths with realized = implied volatility the mean P&L is zero
+  within its standard error; selling below the realized volatility loses.
+- 2017: mean P&L 2.9 points per call (13% of the premium), positive on 75% of
+  sales. Correlation with the gamma part 0.96, with implied minus realized
+  variance 0.86.
+- 57 losing sales, all but 7 sold between April and August; the worst are
+  July sales whose window took in the August selloff. Calls sold on
+  2017-05-17 and 2017-08-10 themselves made 6.9 and 11.3 points: they were
+  priced at the post-shock volatility.
+
+Open: monthly expiries are AM-settled on the opening print, the hedge uses
+the close of the expiry day. One calm year says little about the tail risk of
+selling volatility.

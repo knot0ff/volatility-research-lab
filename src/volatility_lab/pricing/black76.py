@@ -1,4 +1,4 @@
-"""Black-76 prices, deltas and implied volatilities."""
+"""Black-76 prices, Greeks and implied volatilities."""
 
 import numpy as np
 import pandas as pd
@@ -64,3 +64,12 @@ def black76_delta(forward, strike, maturity, volatility, discount, option_type):
     if option_type == "call":
         return discount * norm.cdf(d1(forward, strike, maturity, volatility))
     return -discount * norm.cdf(-d1(forward, strike, maturity, volatility))
+
+
+def black76_gamma(forward, strike, maturity, volatility, discount):
+    """Black-76 gamma with respect to the forward, the same for calls and puts."""
+    return (
+        discount
+        * norm.pdf(d1(forward, strike, maturity, volatility))
+        / (forward * volatility * np.sqrt(maturity))
+    )

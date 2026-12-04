@@ -16,6 +16,7 @@ from volatility_lab.hedging.variance_premium import (
 )
 from volatility_lab.pricing.black76 import (
     black76_delta,
+    black76_gamma,
     black76_price,
     implied_volatility,
 )
@@ -37,6 +38,7 @@ __all__ = [
     "atm_skew",
     "atm_volatility_series",
     "black76_delta",
+    "black76_gamma",
     "black76_inputs",
     "black76_price",
     "implied_forward_and_discount",
