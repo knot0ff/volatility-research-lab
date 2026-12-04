@@ -10,6 +10,10 @@ Typical use:
 """
 
 from volatility_lab.data.option_quotes import load_quotes, select_slice
+from volatility_lab.hedging.variance_premium import (
+    realized_volatility,
+    realized_volatility_series,
+)
 from volatility_lab.pricing.black76 import black76_price, implied_volatility
 from volatility_lab.pricing.parity_forwards import (
     black76_inputs,
@@ -35,6 +39,8 @@ __all__ = [
     "implied_volatility_surface",
     "load_quotes",
     "parity_curve",
+    "realized_volatility",
+    "realized_volatility_series",
     "select_slice",
     "skew_exponent",
     "smile_summary",
