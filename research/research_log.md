@@ -52,4 +52,30 @@ A side observation from the tests: for a deep ITM option at low volatility
 the time value falls below floating-point precision and the implied
 volatility cannot be recovered. Another reason to stay with OTM quotes.
 
-Next: smiles and ATM term structure across the year, then SVI.
+
+## 2026-12-04 - Smiles and the ATM skew
+
+Experiment 006, four dates (first trading day of March, June, September and
+December).
+
+- 2017-06-01: skew at every maturity; the bottom of the smile sits slightly
+  to the right of the money (k around +0.01 to +0.1). ATM volatility rises
+  from 6.6% at 8 days to 16.8% at 932 days: a very calm market expected to
+  revert upwards. Total variance curves do not cross.
+- At fixed k = -0.1 the volatility falls with maturity, at k = 0 it rises,
+  and the curves meet at long maturities: the smile flattens.
+- ATM skew, measured as the slope of iv on k within |k| < 0.5 sigma sqrt(T).
+  A fixed window |k| < 0.02 was wrong: at short maturities it covers two
+  standard deviations, takes in the curved bottom of the smile and produced
+  a false plateau of the skew.
+- Power law |skew| ~ T^(-alpha) beyond 30 days: alpha = 0.36, 0.50, 0.51,
+  0.41 on the four dates. Over all maturities the fit is poor: in log-log the
+  points bend, the skew flattens below a month, and on 2017-03-01 it grows
+  with maturity up to about 70 days.
+
+Not settled: whether the short-end flattening is real or noise from the
+weekly expiries. Rough volatility predicts alpha near 0.4 down to the
+shortest maturities; Heston predicts a flat skew at short maturities and a
+faster decay at long ones. Need more dates before reading much into it.
+
+Next: SVI per expiry, then Heston.

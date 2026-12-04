@@ -6,8 +6,8 @@ later rough Bergomi) to SPX options and looks at which parameters the market
 quotes actually determine, how quote noise moves them, and whether
 regularization makes calibration more stable.
 
-Work in progress. The data stage and Black-76 implied volatilities are done;
-model calibration is next.
+Work in progress. The data stage, implied volatilities and a first look at
+the smiles are done; model calibration is next.
 
 ## Data
 
@@ -36,25 +36,34 @@ calls above F.
 
 **Implied volatility.** Black-76 prices are inverted with Brent's method. All
 814,224 OTM quotes of 2017 lie within the no-arbitrage price bounds, so every
-one has an implied volatility. On 2017-06-01 the 30-day ATM volatility is
-7.5%, with the usual downward skew.
+one has an implied volatility.
+
+**Smiles.** On 2017-06-01 every maturity shows the usual index skew: far
+out-of-the-money puts trade at 20-37% volatility, the ATM at 6.6% for 8 days
+rising to 16.8% for 2.5 years. Total variance increases with maturity at every
+k, so there is no calendar arbitrage on that date. The ATM skew falls with
+maturity roughly as a power of it: |skew| ~ T^(-alpha) with alpha between
+0.36 and 0.51 beyond 30 days on four dates of 2017. Below about a month the
+skew flattens out, and on 2017-03-01 it even rises with maturity up to two
+months, so a single power law does not fit the whole range.
 
 ## Next steps
 
-1. Volatility smiles and ATM term structure over 2017.
-2. SVI fit per expiry.
-3. Heston: pricing via the characteristic function, a Monte Carlo check, and
+1. SVI fit per expiry.
+2. Heston: pricing via the characteristic function, a Monte Carlo check, and
    calibration.
-4. Identifiability: recalibrate after perturbing quotes within the bid-ask
+3. Identifiability: recalibrate after perturbing quotes within the bid-ask
    spread, look at the singular values of the Jacobian, and test
    regularization.
 
 ## Layout
 
 - `src/volatility_lab/data/` - loading and cleaning option chains.
-- `src/volatility_lab/pricing/` - parity forwards, Black-76, implied volatility.
+- `src/volatility_lab/pricing/` - parity forwards, Black-76, implied volatility,
+  smile measures.
 - `experiments/` - scripts that produce the tables and figures in `results/`.
-- `research/` - research plan and log.
+- `research/` - research plan, log and the paper draft.
+- `notebooks/` - exploratory work.
 - `tests/` - unit tests; they run without market data.
 
 ## Running
@@ -71,11 +80,17 @@ python -m pytest
 From raw files to implied volatilities in two calls:
 
 ```python
-from volatility_lab import load_quotes, implied_volatility_surface, parity_curve
+from volatility_lab import (
+    implied_volatility_surface,
+    load_quotes,
+    parity_curve,
+    smile_summary,
+)
 
 quotes = load_quotes("data/raw/spx_options/spx_eod_201706.txt")  # or the folder
 curve = parity_curve(quotes)                # F, D and rate for every slice
 surface = implied_volatility_surface(quotes)  # iv, k = ln(K/F), w = iv^2 T
+summary = smile_summary(surface)              # ATM vol and skew per expiry
 ```
 
 Experiments are run from the repository root, for example

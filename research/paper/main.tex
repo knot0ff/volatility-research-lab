@@ -1,0 +1,151 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../../results/figures/}}
+
+\title{Identifiability of Stochastic Volatility Parameters\\from SPX Option Quotes}
+\author{Mark N. Uzlov}
+\date{Draft, December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+A volatility model can reproduce an implied volatility surface closely while
+its parameters remain poorly determined: several parameter sets produce
+almost the same prices, and the one an optimizer returns depends on noise in
+the quotes and on the starting point. Daily recalibration then gives jumpy
+parameters and unstable hedge ratios, even though the fit itself looks good.
+This project measures how strongly SPX option quotes pin down the parameters
+of standard models---SVI for a single smile, Heston for the whole
+surface---and whether regularization aimed at the poorly identified
+directions makes calibration more stable.
+
+This draft covers the first part of the work: preparing the data, estimating
+forwards and discount factors, computing implied volatilities, and describing
+the smiles that the models will later have to fit.
+
+\section{Data}
+
+The sample consists of end-of-day SPX option chains for 2017 from OptionsDX.
+SPX options are European, so no early-exercise adjustment is needed. The
+files cover 250 of the 251 trading days of the year; 2017-09-27 is missing.
+The spot price reported by the vendor agrees with the official S\&P~500 close
+from FRED to $-0.11 \pm 1.23$ basis points, so the quotes are a snapshot taken
+at the close. Of 2{,}047{,}210 option quotes, 1{,}850{,}943 remain after
+removing missing values, zero bids, locked or crossed quotes and expired
+contracts.
+
+\section{Forwards and discount factors}
+
+Rather than taking a rate and a dividend yield from outside sources, the
+forward $F$ and the discount factor $D$ of each quote date and expiry are
+read off the options themselves through put-call parity,
+\begin{equation}
+  C(K) - P(K) = D\,(F - K),
+\end{equation}
+which is linear in the strike. A line is fitted through the call-minus-put
+mid prices across all strikes quoted on both sides. Quotes differ a lot in
+precision, so the fit is weighted: treating the true price as uniformly
+distributed within the bid-ask spread $L$, the mid price has variance
+$L^2/12$, and the weight of a strike is
+\begin{equation}
+  w_K = \frac{12}{L_{\mathrm{call}}^2 + L_{\mathrm{put}}^2}.
+\end{equation}
+
+Beyond 30 days the implied rate $r = -\ln D / T$ is about 1.5--1.6\% per year,
+somewhat above the Fed funds target range. This is in line with the known
+premium of option-implied rates over Treasury bill rates
+\cite{binsbergen2022}. Below 30 days the rate is unreliable: an error of
+$0.001$ in $D$ moves the rate by more than a percentage point, and 19\% of
+such fits give $D > 1$. The forward, which is what the pricing needs, remains
+accurate there.
+
+The parity residuals stay within the bid-ask spread. In-the-money quotes,
+however, have wide spreads and almost no time value, so their implied
+volatilities are imprecise. Only out-of-the-money options are used from here
+on: puts with $K < F$ and calls with $K > F$.
+
+\section{Implied volatility and smiles}
+
+The implied volatility $\sigma$ of each option solves
+$P_{\mathrm{B76}}(F, K, T, \sigma, D) = P_{\mathrm{mid}}$, where the
+Black-76 price of a call is
+\begin{equation}
+  C = D\left[F\,N(d_1) - K\,N(d_2)\right],\qquad
+  d_{1,2} = \frac{\ln(F/K) \pm \tfrac12 \sigma^2 T}{\sigma\sqrt T}.
+\end{equation}
+The price is strictly increasing in $\sigma$, so the root is unique; it is
+found with Brent's method. All 814{,}224 out-of-the-money quotes of 2017 with
+at least seven days to expiry lie within the no-arbitrage bounds and have an
+implied volatility. Smiles are described in log-moneyness $k = \ln(K/F)$ and
+total variance $w = \sigma^2 T$.
+
+Figure~\ref{fig:smiles} shows the smiles of 2017-06-01. Every maturity has
+the downward skew typical of equity indices: far out-of-the-money puts trade
+at 20--37\% volatility while the at-the-money level is below 10\% for short
+maturities. The skew is steep for short maturities and flattens with time.
+At-the-money volatility rises from 6.6\% at 8 days to 16.8\% at 932 days,
+the shape of a calm market that expects volatility to revert upwards. Total
+variance increases with maturity at every $k$, so the surface has no
+calendar arbitrage on that date.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{006_smiles.png}
+  \caption{Implied volatility (left) and total variance (right) against
+  log-moneyness for six maturities, SPX, 2017-06-01.}
+  \label{fig:smiles}
+\end{figure}
+
+\section{Decay of the at-the-money skew}
+
+How fast the skew flattens is a useful test for models. In Heston-type models
+the at-the-money skew tends to a constant as $T \to 0$, while rough
+volatility models predict a power law
+$\partial_k \sigma |_{k=0} \propto T^{-\alpha}$ with
+$\alpha = \tfrac12 - H \approx 0.4$ down to the shortest maturities
+\cite{gatheral2018}.
+
+The skew is measured as the slope of a line through $\sigma(k)$ over
+$|k| < \tfrac12 \sigma_{\mathrm{ATM}} \sqrt T$. A window that scales with the
+typical move to expiry matters: a fixed window such as $|k| < 0.02$ covers
+two standard deviations at one week, takes in the curved bottom of the smile
+and produces an artificial plateau of the skew at short maturities.
+
+Fitted over maturities of at least 30 days on four dates of 2017, the
+exponent is $\alpha = 0.36$, $0.50$, $0.51$ and $0.41$
+(Figure~\ref{fig:skew}). Over the whole range the power law fits poorly: in
+log-log coordinates the points bend, the skew flattens below about a month,
+and on 2017-03-01 it even grows with maturity up to two months. Whether this
+short-end behaviour is a property of the market or noise from the weekly
+expiries is not settled with four dates, and will be checked on the full
+year.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.8\textwidth]{006_skew_decay.png}
+  \caption{Absolute at-the-money skew against maturity on four dates of
+  2017, with least-squares power laws over all maturities.}
+  \label{fig:skew}
+\end{figure}
+
+\begin{thebibliography}{9}
+\bibitem{binsbergen2022}
+J.~H. van Binsbergen, W.~F. Diamond and M.~Grotteria.
+Risk-free interest rates.
+\emph{Journal of Financial Economics}, 143(1):1--29, 2022.
+
+\bibitem{gatheral2018}
+J.~Gatheral, T.~Jaisson and M.~Rosenbaum.
+Volatility is rough.
+\emph{Quantitative Finance}, 18(6):933--949, 2018.
+\end{thebibliography}
+
+\end{document}
