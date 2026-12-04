@@ -16,9 +16,16 @@ from volatility_lab.pricing.parity_forwards import (
     implied_forward_and_discount,
     parity_curve,
 )
-from volatility_lab.pricing.surface import implied_volatility_surface
+from volatility_lab.pricing.surface import (
+    atm_skew,
+    implied_volatility_surface,
+    skew_exponent,
+    smile_summary,
+    volatility_at,
+)
 
 __all__ = [
+    "atm_skew",
     "black76_inputs",
     "black76_price",
     "implied_forward_and_discount",
@@ -27,4 +34,7 @@ __all__ = [
     "load_quotes",
     "parity_curve",
     "select_slice",
+    "skew_exponent",
+    "smile_summary",
+    "volatility_at",
 ]
